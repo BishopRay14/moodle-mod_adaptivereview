@@ -24,6 +24,7 @@
 
 require_once('../../config.php');
 
+use mod_adaptivereview\local\csv_exporter;
 use mod_adaptivereview\local\csv_importer;
 use mod_adaptivereview\local\repository_manager;
 
@@ -72,6 +73,32 @@ $returnurl = static function (int $selectedsetid = 0, array $extra = []) use ($c
     }
     return new moodle_url('/mod/adaptivereview/repository.php', $params);
 };
+
+if ($action === 'exportcsv' && $setid > 0) {
+    require_sesskey();
+    $exportset = $DB->get_record('adaptivereview_sets', ['id' => $setid], 'id, name', MUST_EXIST);
+    $exportcards = $DB->get_records_sql(
+        "SELECT c.question, c.answer, c.hint, c.category
+           FROM {adaptivereview_set_cards} sc
+           JOIN {adaptivereview_cards} c ON c.id = sc.cardid
+          WHERE sc.setid = :setid
+       ORDER BY sc.sortorder, c.id",
+        ['setid' => $setid]
+    );
+    $filenamebase = clean_filename((string) $exportset->name);
+    if ($filenamebase === '') {
+        $filenamebase = 'adaptive-review-set';
+    }
+    send_file(
+        csv_exporter::export($exportcards),
+        $filenamebase . '-cards.csv',
+        0,
+        0,
+        true,
+        true,
+        'text/csv'
+    );
+}
 
 $csvpreview = false;
 $formatcsverrors = static function (array $errors): string {
@@ -434,6 +461,10 @@ $templatedata = [
     ] : false,
     'csvpreview' => $csvpreview,
     'csvtemplateurl' => (new moodle_url('/mod/adaptivereview/card-import-template.csv'))->out(false),
+    'csvexporturl' => $selectedset ? $returnurl((int) $selectedset->id, [
+        'action' => 'exportcsv',
+        'sesskey' => sesskey(),
+    ])->out(false) : false,
     'activityreturn' => $cm && $activity ? [
         'url' => (new moodle_url('/mod/adaptivereview/view.php', ['id' => $cm->id]))->out(false),
         'label' => get_string('backtoactivitynamed', 'mod_adaptivereview', $activity->name),

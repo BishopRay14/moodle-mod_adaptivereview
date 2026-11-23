@@ -22,6 +22,7 @@ Current prototype includes:
 - Recently Learned browse and practice modes
 - Responsive user interface
 - Repository CSV card import with validation and confirmation preview
+- Repository CSV export for portable set backups and round-trip editing
 
 Administrator installation, repository permissions, privacy behavior, and
 backup policy are documented in
@@ -31,7 +32,6 @@ backup policy are documented in
 
 Post-MVP enhancements include:
 
-- CSV export
 - Analytics dashboard
 - Confidence and difficulty weighting
 - Personalized interval adjustment

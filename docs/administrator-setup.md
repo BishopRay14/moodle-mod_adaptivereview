@@ -67,6 +67,9 @@ archive, or restore global sets and cards. Editing a shared card changes it in
 every set that references the same card. Duplicate the set first when an
 independent variation is required.
 
+Repository authors can also import validated UTF-8 CSV files and export a
+selected set in the same `Question, Answer, Hint, Category` format.
+
 ## Privacy and backup policy
 
 - Lifelong mastery and repository authorship are exported in system context.
@@ -89,4 +92,3 @@ independent variation is required.
 4. As an administrator or repository author, open **Adaptive Review
    Repository** from the activity navigation.
 5. Confirm that **Back to [activity name]** returns to the student dashboard.
-

@@ -24,6 +24,18 @@ Authorized authors can search, create, edit, order, duplicate, archive, and
 restore sets and cards from **Adaptive Review Repository** in the activity
 navigation.
 
+## CSV import and export
+
+An author can download the CSV template, upload as many as 500 cards at a
+time, review every parsed row, and confirm the import only after validation
+passes. `Question` and `Answer` are required; `Hint` and `Category` are
+optional. Exact active repository matches are reused instead of creating a
+second global card identity.
+
+**Export set as CSV** downloads the selected set in its current card order.
+The export uses the same four-column format accepted by the importer, so it can
+serve as a portable backup or a starting point for an edited import.
+
 ## Shared editing
 
 Editing a shared card changes it in every set that references the same card.

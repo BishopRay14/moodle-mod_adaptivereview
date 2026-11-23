@@ -48,6 +48,7 @@ Feature: Repository-backed Adaptive Review lifecycle
   Scenario: A repository author previews and imports CSV cards
     Given I am on the "Source Set" "adaptivereview activity" page logged in as admin
     When I follow "Adaptive Review Repository"
+    Then I should see "Export set as CSV"
     And I attach the Adaptive Review repository CSV fixture
     And I press "Preview CSV"
     Then I should see "2 cards are ready to import"
@@ -57,6 +58,7 @@ Feature: Repository-backed Adaptive Review lifecycle
     Then I should see "CSV import complete: 2 created, 0 reused, 0 duplicates skipped."
     And I should see "CSV QA Question One"
     And I should see "CSV QA Question Two"
+    And I should see "Export set as CSV"
 
   Scenario: A student completes a new-card review session
     Given I am on the "Source Set" "adaptivereview activity" page logged in as student1

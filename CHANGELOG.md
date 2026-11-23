@@ -8,6 +8,7 @@ Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokument
 - Added a validated CSV uploader for global repository sets with a confirmation preview.
 - Added case-insensitive `Question` and `Answer` columns plus optional `Hint` and `Category` columns.
 - Reuses exact active repository matches and reports created, reused, and skipped card counts.
+- Added ordered CSV export in the same format accepted by the importer.
 
 ## [1.0.0-rc2] - 2026-11-07 (Staging Acceptance Fix)
 

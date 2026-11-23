@@ -60,6 +60,7 @@ $string['completion_min_mastered_desc'] = 'Minimum number of flashcards students
 $string['completion_min_mastered_help'] = 'Specifies how many cards students must promote to the Expert deck (Box 5). Important: This value must not exceed the total number of cards in the activity – otherwise completion becomes unreachable.';
 $string['createset'] = 'Create set';
 $string['csvimportcolumns'] = 'Required columns: Question, Answer. Optional columns: Hint, Category.';
+$string['csvexportbutton'] = 'Export set as CSV';
 $string['csvimportconfirm'] = 'Import these cards';
 $string['csvimportdescription'] = 'Upload a UTF-8 CSV file, review every row, then confirm the import.';
 $string['csvimportdownloadtemplate'] = 'Download CSV template';

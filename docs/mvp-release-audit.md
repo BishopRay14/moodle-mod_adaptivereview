@@ -7,7 +7,7 @@ Audit date: 2026-11-22
 This audit covers the global repository, reusable sets, lifelong
 student-card mastery, the `mastery-v1` scheduler, authoritative student
 dashboard, privacy behavior, activity backup and restore, and validated CSV
-card import for repository sets.
+import and export for repository sets.
 
 ## Passing gates
 
@@ -20,8 +20,8 @@ card import for repository sets.
 | PHPDoc checker | Completed without an error exit |
 | PHP Mess Detector | Completed without errors; advisory complexity findings remain |
 | Front-end production build | Passed with no tracked bundle changes |
-| PHPUnit | Passed: 40 tests, 266 assertions |
-| Browser scenarios | Passed: 4 scenarios, 74 steps |
+| PHPUnit | Passed: 41 tests, 273 assertions |
+| Browser scenarios | Passed: 4 scenarios, 76 steps |
 | Hosted compatibility matrix | Pending for RC3; RC2 passed Moodle 5.0, 5.2, and 5.3; PHP 8.2–8.4; PostgreSQL 16–17 |
 | Hosted Mustache lint | Passed on Moodle's legacy and `public/` plugin layouts |
 | Legacy migration rehearsal | Passed: 1 test, 20 assertions |
@@ -35,7 +35,7 @@ activity, card, mastery, session, and attempt identities and counts survive.
 
 ## Release status
 
-The local RC3 gates are passing. The CSV import work remains isolated from pull
+The local RC3 gates are passing. The CSV management work remains isolated from pull
 request #8 until that tested repository and scheduler release is merged into
 `bm-main`. RC3 uses release metadata `1.0.0-rc3` and plugin version
 `2026112200`.
