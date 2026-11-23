@@ -24,6 +24,7 @@
 
 require_once('../../config.php');
 
+use mod_adaptivereview\local\csv_importer;
 use mod_adaptivereview\local\repository_manager;
 
 $cmid = optional_param('cmid', 0, PARAM_INT);
@@ -70,6 +71,36 @@ $returnurl = static function (int $selectedsetid = 0, array $extra = []) use ($c
         $params['setid'] = $selectedsetid;
     }
     return new moodle_url('/mod/adaptivereview/repository.php', $params);
+};
+
+$csvpreview = false;
+$formatcsverrors = static function (array $errors): string {
+    $messages = [];
+    foreach ($errors as $error) {
+        switch ($error['code']) {
+            case 'emptyfile':
+                $messages[] = get_string('csvimportemptyfile', 'mod_adaptivereview');
+                break;
+            case 'invalidheader':
+                $messages[] = get_string('csvimportinvalidheader', 'mod_adaptivereview');
+                break;
+            case 'missingcolumns':
+                $messages[] = get_string('csvimportmissingcolumns', 'mod_adaptivereview', $error['columns']);
+                break;
+            case 'missingvalue':
+                $messages[] = get_string('csvimportmissingvalue', 'mod_adaptivereview', $error['row']);
+                break;
+            case 'toomanyrows':
+                $messages[] = get_string('csvimporttoomanyrows', 'mod_adaptivereview', $error['limit']);
+                break;
+            case 'nocards':
+                $messages[] = get_string('csvimportnocards', 'mod_adaptivereview');
+                break;
+            default:
+                $messages[] = get_string('csvimportunreadable', 'mod_adaptivereview');
+        }
+    }
+    return implode(' ', $messages);
 };
 
 if (data_submitted() && confirm_sesskey()) {
@@ -119,6 +150,122 @@ if (data_submitted() && confirm_sesskey()) {
             (int) $USER->id
         );
         redirect($returnurl($setid), get_string('cardadded', 'mod_adaptivereview'));
+    }
+    if ($action === 'previewcsv' && $setid > 0) {
+        $file = $_FILES['csvfile'] ?? null;
+        if (!$file || (int) $file['error'] !== UPLOAD_ERR_OK) {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportuploaderror', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+        $filename = clean_param((string) $file['name'], PARAM_FILE);
+        if (strtolower((string) pathinfo($filename, PATHINFO_EXTENSION)) !== 'csv') {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportfiletype', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+        if ((int) $file['size'] > csv_importer::MAX_FILE_SIZE) {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportfilesize', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+        if (!is_uploaded_file($file['tmp_name'])) {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportuploaderror', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+        \core\antivirus\manager::scan_file($file['tmp_name'], $filename, true);
+        $content = file_get_contents($file['tmp_name']);
+        if ($content === false) {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportunreadable', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+
+        $parsed = csv_importer::parse($content);
+        $cleanedcards = [];
+        foreach ($parsed['cards'] as $card) {
+            $question = trim(clean_param($card['question'], PARAM_CLEANHTML));
+            $answer = trim(clean_param($card['answer'], PARAM_CLEANHTML));
+            if ($question === '' || $answer === '') {
+                $parsed['errors'][] = ['code' => 'missingvalue', 'row' => $card['row']];
+                continue;
+            }
+            $cleanedcards[] = [
+                'row' => $card['row'],
+                'question' => $question,
+                'answer' => $answer,
+                'hint' => clean_param($card['hint'], PARAM_CLEANHTML),
+                'category' => clean_param($card['category'], PARAM_TEXT),
+            ];
+        }
+        if ($parsed['errors']) {
+            redirect(
+                $returnurl($setid),
+                $formatcsverrors($parsed['errors']),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+
+        $token = random_string(32);
+        if (!isset($SESSION->adaptivereview_csv_previews)) {
+            $SESSION->adaptivereview_csv_previews = [];
+        }
+        foreach ($SESSION->adaptivereview_csv_previews as $storedtoken => $storedpreview) {
+            if ((int) $storedpreview->timecreated < time() - HOURSECS) {
+                unset($SESSION->adaptivereview_csv_previews[$storedtoken]);
+            }
+        }
+        $SESSION->adaptivereview_csv_previews[$token] = (object) [
+            'userid' => (int) $USER->id,
+            'setid' => $setid,
+            'cards' => $cleanedcards,
+            'timecreated' => time(),
+        ];
+        $csvpreview = [
+            'token' => $token,
+            'count' => count($cleanedcards),
+            'cards' => $cleanedcards,
+        ];
+    }
+    if ($action === 'confirmcsv' && $setid > 0) {
+        $token = required_param('previewtoken', PARAM_ALPHANUM);
+        $preview = $SESSION->adaptivereview_csv_previews[$token] ?? null;
+        if (
+            !$preview || (int) $preview->userid !== (int) $USER->id ||
+            (int) $preview->setid !== $setid || (int) $preview->timecreated < time() - HOURSECS
+        ) {
+            redirect(
+                $returnurl($setid),
+                get_string('csvimportpreviewexpired', 'mod_adaptivereview'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
+        $result = repository_manager::import_cards($setid, $preview->cards, (int) $USER->id);
+        unset($SESSION->adaptivereview_csv_previews[$token]);
+        redirect($returnurl($setid), get_string('csvimportsuccess', 'mod_adaptivereview', $result));
+    }
+    if ($action === 'cancelcsv' && $setid > 0) {
+        $token = required_param('previewtoken', PARAM_ALPHANUM);
+        unset($SESSION->adaptivereview_csv_previews[$token]);
+        redirect($returnurl($setid));
     }
     if ($action === 'updatecard' && $cardid > 0) {
         repository_manager::update_card(
@@ -285,6 +432,8 @@ $templatedata = [
         'setcount' => $editcard->setcount,
         'cancelurl' => $returnurl((int) $selectedset->id)->out(false),
     ] : false,
+    'csvpreview' => $csvpreview,
+    'csvtemplateurl' => (new moodle_url('/mod/adaptivereview/card-import-template.csv'))->out(false),
     'activityreturn' => $cm && $activity ? [
         'url' => (new moodle_url('/mod/adaptivereview/view.php', ['id' => $cm->id]))->out(false),
         'label' => get_string('backtoactivitynamed', 'mod_adaptivereview', $activity->name),

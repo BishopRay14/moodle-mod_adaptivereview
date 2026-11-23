@@ -1,12 +1,13 @@
 # MVP Release Audit
 
-Audit date: 2026-11-07
+Audit date: 2026-11-22
 
 ## Candidate scope
 
 This audit covers the global repository, reusable sets, lifelong
 student-card mastery, the `mastery-v1` scheduler, authoritative student
-dashboard, privacy behavior, and activity backup and restore.
+dashboard, privacy behavior, activity backup and restore, and validated CSV
+card import for repository sets.
 
 ## Passing gates
 
@@ -19,12 +20,12 @@ dashboard, privacy behavior, and activity backup and restore.
 | PHPDoc checker | Completed without an error exit |
 | PHP Mess Detector | Completed without errors; advisory complexity findings remain |
 | Front-end production build | Passed with no tracked bundle changes |
-| PHPUnit | Passed: 36 tests, 242 assertions |
-| Browser scenarios | Passed: 3 scenarios, 59 steps |
-| Hosted compatibility matrix | Passed: Moodle 5.0, 5.2, and 5.3; PHP 8.2–8.4; PostgreSQL 16–17 |
+| PHPUnit | Passed: 40 tests, 266 assertions |
+| Browser scenarios | Passed: 4 scenarios, 74 steps |
+| Hosted compatibility matrix | Pending for RC3; RC2 passed Moodle 5.0, 5.2, and 5.3; PHP 8.2–8.4; PostgreSQL 16–17 |
 | Hosted Mustache lint | Passed on Moodle's legacy and `public/` plugin layouts |
 | Legacy migration rehearsal | Passed: 1 test, 20 assertions |
-| Local Moodle upgrade | Passed for release-candidate version `2026110700` |
+| Local Moodle upgrade | Passed for release-candidate version `2026112200` |
 | Development data preservation | Confirmed: the test student's two cards remained at 0.5 mastery after upgrade |
 | Live browser smoke test | Passed: activity, repository, and return navigation loaded without console errors |
 
@@ -34,9 +35,10 @@ activity, card, mastery, session, and attempt identities and counts survive.
 
 ## Release status
 
-All defined MVP release gates are passing. Pull request #8 targets
-`biblemesh/moodle-mod_adaptivereview:bm-main` with release-candidate metadata
-`1.0.0-rc2` and plugin version `2026110700`.
+The local RC3 gates are passing. The CSV import work remains isolated from pull
+request #8 until that tested repository and scheduler release is merged into
+`bm-main`. RC3 uses release metadata `1.0.0-rc3` and plugin version
+`2026112200`.
 
 ## Non-blocking observations
 

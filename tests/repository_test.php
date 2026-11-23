@@ -29,6 +29,74 @@ use mod_adaptivereview\local\student_summary;
  */
 final class repository_test extends \advanced_testcase {
     /**
+     * CSV imports create, reuse, and skip global cards as appropriate.
+     */
+    public function test_import_cards_preserves_global_identity(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $adminid = (int) get_admin()->id;
+        $target = repository_manager::create_set('Target', '', 3.0, $adminid, 1000);
+        $source = repository_manager::create_set('Source', '', 3.0, $adminid, 1000);
+        $alreadyintarget = repository_manager::create_card(
+            $target->id,
+            'Already here',
+            'Existing answer',
+            '',
+            '',
+            $adminid,
+            1001
+        );
+        $reusable = repository_manager::create_card(
+            $source->id,
+            'Shared question',
+            'Shared answer',
+            '',
+            'Shared',
+            $adminid,
+            1002
+        );
+
+        $result = repository_manager::import_cards($target->id, [
+            [
+                'question' => 'New question',
+                'answer' => 'New answer',
+                'hint' => 'New hint',
+                'category' => 'New category',
+            ],
+            ['question' => 'Shared question', 'answer' => 'Shared answer'],
+            ['question' => 'Already here', 'answer' => 'Existing answer'],
+            ['question' => 'New question', 'answer' => 'New answer'],
+        ], $adminid, 1100);
+
+        $this->assertSame(1, $result->created);
+        $this->assertSame(1, $result->reused);
+        $this->assertSame(2, $result->skipped);
+        $this->assertEquals(3, $DB->count_records('adaptivereview_set_cards', ['setid' => $target->id]));
+        $this->assertTrue($DB->record_exists('adaptivereview_set_cards', [
+            'setid' => $target->id,
+            'cardid' => $reusable->id,
+        ]));
+        $this->assertTrue($DB->record_exists('adaptivereview_set_cards', [
+            'setid' => $target->id,
+            'cardid' => $alreadyintarget->id,
+        ]));
+        $created = $DB->get_record_sql(
+            'SELECT *
+               FROM {adaptivereview_cards}
+              WHERE ' . $DB->sql_compare_text('question', 255) . ' = ' .
+                    $DB->sql_compare_text(':question', 255) . '
+                AND ' . $DB->sql_compare_text('answer', 255) . ' = ' .
+                    $DB->sql_compare_text(':answer', 255),
+            ['question' => 'New question', 'answer' => 'New answer'],
+            MUST_EXIST
+        );
+        $this->assertSame('New hint', $created->hint);
+        $this->assertSame('New category', $created->category);
+    }
+
+    /**
      * Repository operations preserve sharing, ordering, and archival rules.
      */
     public function test_repository_authoring_operations(): void {

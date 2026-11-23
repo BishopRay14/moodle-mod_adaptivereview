@@ -21,6 +21,7 @@ Current prototype includes:
 - "I Know It" / "Not Yet" review interface
 - Recently Learned browse and practice modes
 - Responsive user interface
+- Repository CSV card import with validation and confirmation preview
 
 Administrator installation, repository permissions, privacy behavior, and
 backup policy are documented in
@@ -30,7 +31,7 @@ backup policy are documented in
 
 Post-MVP enhancements include:
 
-- CSV import/export
+- CSV export
 - Analytics dashboard
 - Confidence and difficulty weighting
 - Personalized interval adjustment

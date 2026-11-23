@@ -237,6 +237,95 @@ class repository_manager {
     }
 
     /**
+     * Import validated cards into a reusable set.
+     *
+     * Exact active repository matches are reused. Repeated rows and cards
+     * already present in the selected set are skipped.
+     *
+     * @param int $setid Set ID.
+     * @param array $cards Validated card rows.
+     * @param int $userid Author ID.
+     * @param int|null $now Testable timestamp.
+     * @return object Import counts: created, reused, and skipped.
+     */
+    public static function import_cards(
+        int $setid,
+        array $cards,
+        int $userid,
+        ?int $now = null
+    ): \stdClass {
+        global $DB;
+
+        self::require_active_set($setid);
+        $result = (object) ['created' => 0, 'reused' => 0, 'skipped' => 0];
+        $seen = [];
+        $transaction = $DB->start_delegated_transaction();
+
+        foreach ($cards as $card) {
+            $question = trim((string) ($card['question'] ?? ''));
+            $answer = trim((string) ($card['answer'] ?? ''));
+            if ($question === '' || $answer === '') {
+                throw new \invalid_parameter_exception('Question and answer are required.');
+            }
+
+            $fingerprint = hash('sha256', $question . "\0" . $answer);
+            if (isset($seen[$fingerprint])) {
+                $result->skipped++;
+                continue;
+            }
+            $seen[$fingerprint] = true;
+
+            $matches = $DB->get_records_sql(
+                'SELECT *
+                   FROM {adaptivereview_cards}
+                  WHERE archived = 0
+                    AND ' . $DB->sql_compare_text('question', 255) . ' = ' .
+                        $DB->sql_compare_text(':question', 255) . '
+                    AND ' . $DB->sql_compare_text('answer', 255) . ' = ' .
+                        $DB->sql_compare_text(':answer', 255) . '
+               ORDER BY id ASC',
+                ['question' => $question, 'answer' => $answer]
+            );
+            $existing = false;
+            foreach ($matches as $match) {
+                if ((string) $match->question === $question && (string) $match->answer === $answer) {
+                    $existing = $match;
+                    break;
+                }
+            }
+
+            if ($existing) {
+                if (
+                    $DB->record_exists('adaptivereview_set_cards', [
+                        'setid' => $setid,
+                        'cardid' => $existing->id,
+                    ])
+                ) {
+                    $result->skipped++;
+                    continue;
+                }
+                self::add_card_to_set($setid, (int) $existing->id, $now);
+                $result->reused++;
+                continue;
+            }
+
+            self::create_card(
+                $setid,
+                $question,
+                $answer,
+                (string) ($card['hint'] ?? ''),
+                (string) ($card['category'] ?? ''),
+                $userid,
+                $now
+            );
+            $result->created++;
+        }
+
+        $transaction->allow_commit();
+        return $result;
+    }
+
+    /**
      * Update a shared global card.
      *
      * @param int $cardid Card ID.

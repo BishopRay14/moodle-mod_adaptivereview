@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
+## [1.0.0-rc3] - 2026-11-22 (CSV Card Import)
+
+### Added
+- Added a validated CSV uploader for global repository sets with a confirmation preview.
+- Added case-insensitive `Question` and `Answer` columns plus optional `Hint` and `Category` columns.
+- Reuses exact active repository matches and reports created, reused, and skipped card counts.
+
 ## [1.0.0-rc2] - 2026-11-07 (Staging Acceptance Fix)
 
 ### Fixed

@@ -10,7 +10,8 @@
         "setsearch": "",
         "sesskey": "abc123",
         "sets": [],
-        "selectedset": false
+        "selectedset": false,
+        "csvpreview": false
     }
 }}
 <div class="mod-adaptivereview-repository">
@@ -150,6 +151,75 @@
                         <button class="btn btn-primary" type="submit">{{#editcard}}{{#str}}savechanges{{/str}}{{/editcard}}{{^editcard}}{{#str}}addcard, mod_adaptivereview{{/str}}{{/editcard}}</button>
                         {{#editcard}}<a class="btn btn-secondary" href="{{cancelurl}}">{{#str}}cancel{{/str}}</a>{{/editcard}}
                     </form>
+                </div>
+            </div>
+            {{/archived}}
+
+            {{^archived}}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h3 class="h5">{{#str}}csvimporttitle, mod_adaptivereview{{/str}}</h3>
+                    <p>{{#str}}csvimportdescription, mod_adaptivereview{{/str}}</p>
+                    {{#csvpreview}}
+                    <div class="alert alert-info">
+                        {{#str}}csvimportpreviewcount, mod_adaptivereview, {{count}}{{/str}}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table generaltable">
+                            <thead>
+                                <tr>
+                                    <th>{{#str}}csvimportrow, mod_adaptivereview{{/str}}</th>
+                                    <th>{{#str}}question, mod_adaptivereview{{/str}}</th>
+                                    <th>{{#str}}answer, mod_adaptivereview{{/str}}</th>
+                                    <th>{{#str}}hint, mod_adaptivereview{{/str}}</th>
+                                    <th>{{#str}}category, mod_adaptivereview{{/str}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#cards}}
+                                <tr>
+                                    <td>{{row}}</td>
+                                    <td>{{question}}</td>
+                                    <td>{{answer}}</td>
+                                    <td>{{hint}}</td>
+                                    <td>{{category}}</td>
+                                </tr>
+                                {{/cards}}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex flex-wrap" style="gap: .5rem;">
+                        <form action="{{baseurl}}" method="post">
+                            <input type="hidden" name="action" value="confirmcsv">
+                            <input type="hidden" name="setid" value="{{selectedset.id}}">
+                            <input type="hidden" name="previewtoken" value="{{token}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <button class="btn btn-primary" type="submit">{{#str}}csvimportconfirm, mod_adaptivereview{{/str}}</button>
+                        </form>
+                        <form action="{{baseurl}}" method="post">
+                            <input type="hidden" name="action" value="cancelcsv">
+                            <input type="hidden" name="setid" value="{{selectedset.id}}">
+                            <input type="hidden" name="previewtoken" value="{{token}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <button class="btn btn-secondary" type="submit">{{#str}}cancel{{/str}}</button>
+                        </form>
+                    </div>
+                    {{/csvpreview}}
+                    {{^csvpreview}}
+                    <p><a href="{{csvtemplateurl}}" download>{{#str}}csvimportdownloadtemplate, mod_adaptivereview{{/str}}</a></p>
+                    <form action="{{baseurl}}" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="action" value="previewcsv">
+                        <input type="hidden" name="setid" value="{{id}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <div class="form-group">
+                            <label for="adaptivereview-csv-file">{{#str}}csvimportfile, mod_adaptivereview{{/str}}</label>
+                            <input id="adaptivereview-csv-file" class="form-control-file" type="file" name="csvfile"
+                                   accept=".csv,text/csv" required>
+                            <small class="form-text text-muted">{{#str}}csvimportcolumns, mod_adaptivereview{{/str}}</small>
+                        </div>
+                        <button class="btn btn-success" type="submit">{{#str}}csvimportpreview, mod_adaptivereview{{/str}}</button>
+                    </form>
+                    {{/csvpreview}}
                 </div>
             </div>
             {{/archived}}

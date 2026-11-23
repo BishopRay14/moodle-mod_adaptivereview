@@ -44,6 +44,20 @@ Feature: Repository-backed Adaptive Review lifecycle
     And I click on "Cancel" "link"
     Then the url should match "/repository\.php\?cmid=[0-9]+&setid=[0-9]+$"
 
+  @_file_upload
+  Scenario: A repository author previews and imports CSV cards
+    Given I am on the "Source Set" "adaptivereview activity" page logged in as admin
+    When I follow "Adaptive Review Repository"
+    And I attach the Adaptive Review repository CSV fixture
+    And I press "Preview CSV"
+    Then I should see "2 cards are ready to import"
+    And I should see "CSV QA Question One"
+    And I should see "CSV QA Answer Two"
+    When I press "Import these cards"
+    Then I should see "CSV import complete: 2 created, 0 reused, 0 duplicates skipped."
+    And I should see "CSV QA Question One"
+    And I should see "CSV QA Question Two"
+
   Scenario: A student completes a new-card review session
     Given I am on the "Source Set" "adaptivereview activity" page logged in as student1
     And I should see "Set Mastery"
