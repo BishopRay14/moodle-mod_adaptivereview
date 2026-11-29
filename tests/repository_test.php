@@ -19,6 +19,7 @@ namespace mod_adaptivereview;
 use mod_adaptivereview\local\review_manager;
 use mod_adaptivereview\local\repository_manager;
 use mod_adaptivereview\local\student_summary;
+use mod_adaptivereview\local\card_media_manager;
 
 /**
  * Repository identity and sharing tests.
@@ -94,6 +95,80 @@ final class repository_test extends \advanced_testcase {
         );
         $this->assertSame('New hint', $created->hint);
         $this->assertSame('New category', $created->category);
+    }
+
+    /**
+     * Imported Cerego audio is stored locally and copied with duplicated sets.
+     */
+    public function test_import_and_duplicate_card_media(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $adminid = (int) get_admin()->id;
+        $set = repository_manager::create_set('Greek vocabulary', '', 3.0, $adminid, 1000);
+        $fetcher = static function (string $url): array {
+            return [
+                'content' => 'test mp3 bytes for ' . $url,
+                'mimetype' => 'audio/mpeg',
+                'filename' => basename(parse_url($url, PHP_URL_PATH)),
+            ];
+        };
+        $media = [
+            [
+                'role' => 'pronunciation',
+                'sortorder' => 0,
+                'url' => 'https://prod.assets.cerego.com/audio/term.mp3',
+                'textcontent' => '',
+                'translation' => '',
+                'transliteration' => '',
+            ],
+            [
+                'role' => 'example',
+                'sortorder' => 1,
+                'url' => 'https://prod.assets.cerego.com/audio/example.mp3',
+                'textcontent' => 'μακάριοι οἱ πτωχοί',
+                'translation' => 'Blessed are the poor',
+                'transliteration' => '',
+            ],
+        ];
+
+        $result = repository_manager::import_cards($set->id, [[
+            'question' => 'μακάριος',
+            'answer' => 'blessed',
+            'category' => 'Vocabulary',
+            'media' => $media,
+        ]], $adminid, 1100, $fetcher);
+
+        $this->assertSame(1, $result->created);
+        $this->assertSame(2, $result->mediaimported);
+        $cardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $set->id]);
+        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $stored = $DB->get_record('adaptivereview_card_media', [
+            'cardid' => $cardid,
+            'role' => 'pronunciation',
+        ], '*', MUST_EXIST);
+        $this->assertTrue(get_file_storage()->file_exists(
+            \context_system::instance()->id,
+            'mod_adaptivereview',
+            card_media_manager::FILEAREA,
+            $stored->id,
+            '/',
+            $stored->filename
+        ));
+
+        $copy = repository_manager::duplicate_set($set->id, 'Greek copy', $adminid, 1200);
+        $copycardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $copy->id]);
+        $this->assertNotEquals($cardid, $copycardid);
+        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $copycardid]));
+
+        $repeat = repository_manager::import_cards($set->id, [[
+            'question' => 'μακάριος',
+            'answer' => 'blessed',
+            'media' => $media,
+        ]], $adminid, 1300, $fetcher);
+        $this->assertSame(0, $repeat->mediaimported);
+        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
     }
 
     /**

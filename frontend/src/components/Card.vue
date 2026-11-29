@@ -51,8 +51,16 @@
       </div>
 
       <div v-if="!flipped" class="flex flex-col items-center justify-between min-h-[360px]">
-        <div class="flex-1 flex items-center justify-center w-full">
+        <div class="flex-1 flex flex-col items-center justify-center w-full gap-5">
           <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-slate-800 text-center max-w-xl" v-html="card.question"></h2>
+          <audio
+            v-if="pronunciation"
+            :src="pronunciation.audiourl"
+            controls
+            preload="none"
+            class="w-full max-w-xs"
+            aria-label="Play pronunciation"
+          ></audio>
         </div>
 
         <div class="w-full">
@@ -140,6 +148,25 @@
 
         <div class="flex-1 flex flex-col justify-center">
           <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight mb-6 text-center" v-html="card.answer"></h3>
+
+          <div v-if="examples.length" class="space-y-4 mb-6">
+            <div
+              v-for="example in examples"
+              :key="example.id"
+              class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-left"
+            >
+              <div class="font-bold text-slate-800 text-lg">{{ example.textcontent }}</div>
+              <div v-if="example.transliteration" class="text-sm text-slate-500 mt-1">{{ example.transliteration }}</div>
+              <div class="text-slate-600 mt-2">{{ example.translation }}</div>
+              <audio
+                :src="example.audiourl"
+                controls
+                preload="none"
+                class="w-full mt-3"
+                aria-label="Play example sentence"
+              ></audio>
+            </div>
+          </div>
 
           <div v-if="card.hint" class="rounded-2xl bg-emerald-50 border border-emerald-100 p-5 text-left">
             <div class="flex items-center gap-3 text-emerald-800 font-extrabold mb-2">
@@ -237,6 +264,16 @@ const masteryScore = computed(() => {
 });
 
 const masteryLabel = computed(() => masteryScore.value.toFixed(1));
+
+const pronunciation = computed(() => {
+  return (props.card?.media ?? []).find((item) => item.role === 'pronunciation') ?? null;
+});
+
+const examples = computed(() => {
+  return (props.card?.media ?? [])
+    .filter((item) => item.role === 'example')
+    .sort((first, second) => first.sortorder - second.sortorder);
+});
 
 const progressPercent = computed(() => {
   if (props.totalCards <= 0) {

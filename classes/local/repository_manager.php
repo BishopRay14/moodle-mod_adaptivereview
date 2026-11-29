@@ -133,7 +133,7 @@ class repository_manager {
             ['setid' => $setid]
         );
         foreach ($cards as $card) {
-            self::create_card(
+            $newcard = self::create_card(
                 (int) $copy->id,
                 (string) $card->question,
                 (string) $card->answer,
@@ -142,6 +142,7 @@ class repository_manager {
                 $userid,
                 $now
             );
+            card_media_manager::clone_card_media((int) $card->id, (int) $newcard->id, $now);
         }
         $transaction->allow_commit();
 
@@ -246,18 +247,20 @@ class repository_manager {
      * @param array $cards Validated card rows.
      * @param int $userid Author ID.
      * @param int|null $now Testable timestamp.
-     * @return object Import counts: created, reused, and skipped.
+     * @param callable|null $mediafetcher Optional media fetcher used by automated tests.
+     * @return object Import counts: created, reused, skipped, and mediaimported.
      */
     public static function import_cards(
         int $setid,
         array $cards,
         int $userid,
-        ?int $now = null
+        ?int $now = null,
+        ?callable $mediafetcher = null
     ): \stdClass {
         global $DB;
 
         self::require_active_set($setid);
-        $result = (object) ['created' => 0, 'reused' => 0, 'skipped' => 0];
+        $result = (object) ['created' => 0, 'reused' => 0, 'skipped' => 0, 'mediaimported' => 0];
         $seen = [];
         $transaction = $DB->start_delegated_transaction();
 
@@ -296,6 +299,17 @@ class repository_manager {
 
             if ($existing) {
                 if (
+                    !empty($card['media']) &&
+                    !$DB->record_exists('adaptivereview_card_media', ['cardid' => $existing->id])
+                ) {
+                    $result->mediaimported += card_media_manager::import_remote_media(
+                        (int) $existing->id,
+                        $card['media'],
+                        $mediafetcher,
+                        $now
+                    );
+                }
+                if (
                     $DB->record_exists('adaptivereview_set_cards', [
                         'setid' => $setid,
                         'cardid' => $existing->id,
@@ -309,7 +323,7 @@ class repository_manager {
                 continue;
             }
 
-            self::create_card(
+            $created = self::create_card(
                 $setid,
                 $question,
                 $answer,
@@ -318,6 +332,14 @@ class repository_manager {
                 $userid,
                 $now
             );
+            if (!empty($card['media'])) {
+                $result->mediaimported += card_media_manager::import_remote_media(
+                    (int) $created->id,
+                    $card['media'],
+                    $mediafetcher,
+                    $now
+                );
+            }
             $result->created++;
         }
 

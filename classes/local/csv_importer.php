@@ -48,6 +48,10 @@ class csv_importer {
             return ['cards' => [], 'errors' => [['code' => 'emptyfile']]];
         }
 
+        if (self::is_cerego_vocabulary_csv($content)) {
+            return self::parse_cerego_vocabulary($content);
+        }
+
         $handle = fopen('php://temp', 'r+');
         if ($handle === false) {
             return ['cards' => [], 'errors' => [['code' => 'unreadable']]];
@@ -157,5 +161,143 @@ class csv_importer {
             }
         }
         return true;
+    }
+
+    /**
+     * Detect the Cerego vocabulary export used by language sets.
+     *
+     * @param string $content Raw CSV content.
+     * @return bool
+     */
+    private static function is_cerego_vocabulary_csv(string $content): bool {
+        $firstline = strtok($content, "\r\n");
+        if ($firstline === false) {
+            return false;
+        }
+        $headers = array_map('strtolower', array_map('trim', str_getcsv($firstline, ',', '"', '')));
+        return in_array('item_type', $headers, true)
+            && in_array('anchor_text', $headers, true)
+            && in_array('association_text', $headers, true);
+    }
+
+    /**
+     * Parse a Cerego vocabulary export into cards and structured audio.
+     *
+     * The signed Cerego URLs are retained only in the one-hour confirmation
+     * preview. The media manager copies each file into Moodle on confirmation.
+     *
+     * @param string $content Raw CSV content.
+     * @return array{cards: array, errors: array}
+     */
+    private static function parse_cerego_vocabulary(string $content): array {
+        $handle = fopen('php://temp', 'r+');
+        if ($handle === false) {
+            return ['cards' => [], 'errors' => [['code' => 'unreadable']]];
+        }
+        fwrite($handle, $content);
+        rewind($handle);
+        $headers = fgetcsv($handle, 0, ',', '"', '');
+        if ($headers === false) {
+            fclose($handle);
+            return ['cards' => [], 'errors' => [['code' => 'invalidheader']]];
+        }
+        $columns = [];
+        foreach ($headers as $index => $header) {
+            $columns[strtolower(trim((string) $header))] = $index;
+        }
+        $value = static function (array $row, string $name) use ($columns): string {
+            return isset($columns[$name]) ? trim((string) ($row[$columns[$name]] ?? '')) : '';
+        };
+
+        $cards = [];
+        $errors = [];
+        $rownumber = 1;
+        while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+            $rownumber++;
+            if (self::row_is_empty($row)) {
+                continue;
+            }
+            if (count($cards) >= self::MAX_ROWS) {
+                $errors[] = ['code' => 'toomanyrows', 'limit' => self::MAX_ROWS];
+                break;
+            }
+            if (strtolower($value($row, 'item_type')) !== 'vocabulary') {
+                $errors[] = ['code' => 'unsupportedceregoitem', 'row' => $rownumber];
+                continue;
+            }
+            $question = $value($row, 'anchor_text');
+            $answer = $value($row, 'association_text');
+            if ($question === '' || $answer === '') {
+                $errors[] = ['code' => 'missingvalue', 'row' => $rownumber];
+                continue;
+            }
+
+            $media = [];
+            $pronunciation = $value($row, 'anchor_sound');
+            if ($pronunciation !== '') {
+                $media[] = [
+                    'role' => 'pronunciation',
+                    'sortorder' => 0,
+                    'url' => $pronunciation,
+                    'textcontent' => '',
+                    'translation' => '',
+                    'transliteration' => $value($row, 'anchor_transliteration'),
+                ];
+            }
+            for ($number = 1; $number <= 2; $number++) {
+                $sentence = $value($row, 'sentence_' . $number . '_text');
+                $translation = $value($row, 'sentence_' . $number . '_translation');
+                $sound = $value($row, 'sentence_' . $number . '_sound');
+                if ($sentence === '' && $translation === '' && $sound === '') {
+                    continue;
+                }
+                if ($sentence === '' || $translation === '' || $sound === '') {
+                    $errors[] = ['code' => 'incompleteceregoexample', 'row' => $rownumber];
+                    continue;
+                }
+                $media[] = [
+                    'role' => 'example',
+                    'sortorder' => $number,
+                    'url' => $sound,
+                    'textcontent' => $sentence,
+                    'translation' => $translation,
+                    'transliteration' => $value($row, 'sentence_' . $number . '_transliteration'),
+                ];
+            }
+            foreach ($media as $item) {
+                if ($item['url'] !== '' && !self::valid_cerego_media_url($item['url'])) {
+                    $errors[] = ['code' => 'invalidceregourl', 'row' => $rownumber];
+                }
+            }
+            $cards[] = [
+                'row' => $rownumber,
+                'question' => $question,
+                'answer' => $answer,
+                'hint' => '',
+                'category' => 'Vocabulary',
+                'media' => $media,
+                'sourceformat' => 'cerego_vocabulary',
+            ];
+        }
+        fclose($handle);
+        if (!$cards && !$errors) {
+            $errors[] = ['code' => 'nocards'];
+        }
+        return ['cards' => $cards, 'errors' => $errors];
+    }
+
+    /**
+     * Accept only the HTTPS Cerego asset hosts used by exports.
+     *
+     * @param string $url URL to validate.
+     * @return bool
+     */
+    public static function valid_cerego_media_url(string $url): bool {
+        $parts = parse_url($url);
+        if (!is_array($parts) || strtolower((string) ($parts['scheme'] ?? '')) !== 'https') {
+            return false;
+        }
+        $host = strtolower((string) ($parts['host'] ?? ''));
+        return $host === 'prod.assets.cerego.com' || $host === 'assets.cerego.com';
     }
 }

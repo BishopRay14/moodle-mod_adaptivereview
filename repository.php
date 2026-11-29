@@ -123,6 +123,15 @@ $formatcsverrors = static function (array $errors): string {
             case 'nocards':
                 $messages[] = get_string('csvimportnocards', 'mod_adaptivereview');
                 break;
+            case 'unsupportedceregoitem':
+                $messages[] = get_string('ceregounsupporteditem', 'mod_adaptivereview', $error['row']);
+                break;
+            case 'incompleteceregoexample':
+                $messages[] = get_string('ceregoincompleteexample', 'mod_adaptivereview', $error['row']);
+                break;
+            case 'invalidceregourl':
+                $messages[] = get_string('ceregoinvalidmediaurl', 'mod_adaptivereview', $error['row']);
+                break;
             default:
                 $messages[] = get_string('csvimportunreadable', 'mod_adaptivereview');
         }
@@ -239,6 +248,17 @@ if (data_submitted() && confirm_sesskey()) {
                 'answer' => $answer,
                 'hint' => clean_param($card['hint'], PARAM_CLEANHTML),
                 'category' => clean_param($card['category'], PARAM_TEXT),
+                'media' => array_map(static function (array $media): array {
+                    return [
+                        'role' => clean_param((string) ($media['role'] ?? ''), PARAM_ALPHA),
+                        'sortorder' => (int) ($media['sortorder'] ?? 0),
+                        'url' => (string) ($media['url'] ?? ''),
+                        'textcontent' => clean_param((string) ($media['textcontent'] ?? ''), PARAM_TEXT),
+                        'translation' => clean_param((string) ($media['translation'] ?? ''), PARAM_TEXT),
+                        'transliteration' => clean_param((string) ($media['transliteration'] ?? ''), PARAM_TEXT),
+                    ];
+                }, $card['media'] ?? []),
+                'sourceformat' => clean_param((string) ($card['sourceformat'] ?? 'standard'), PARAM_ALPHANUMEXT),
             ];
         }
         if ($parsed['errors']) {
@@ -265,10 +285,21 @@ if (data_submitted() && confirm_sesskey()) {
             'cards' => $cleanedcards,
             'timecreated' => time(),
         ];
+        $mediacount = array_sum(array_map(static function (array $card): int {
+            return count($card['media'] ?? []);
+        }, $cleanedcards));
+        $previewcards = array_map(static function (array $card): array {
+            $card['mediacount'] = count($card['media'] ?? []);
+            $card['hasmedia'] = $card['mediacount'] > 0;
+            unset($card['media']);
+            return $card;
+        }, $cleanedcards);
         $csvpreview = [
             'token' => $token,
             'count' => count($cleanedcards),
-            'cards' => $cleanedcards,
+            'mediacount' => $mediacount,
+            'hasmedia' => $mediacount > 0,
+            'cards' => $previewcards,
         ];
     }
     if ($action === 'confirmcsv' && $setid > 0) {
@@ -284,6 +315,12 @@ if (data_submitted() && confirm_sesskey()) {
                 null,
                 \core\output\notification::NOTIFY_ERROR
             );
+        }
+        $hasmedia = array_filter($preview->cards, static function (array $card): bool {
+            return !empty($card['media']);
+        });
+        if ($hasmedia) {
+            \core_php_time_limit::raise(300);
         }
         $result = repository_manager::import_cards($setid, $preview->cards, (int) $USER->id);
         unset($SESSION->adaptivereview_csv_previews[$token]);

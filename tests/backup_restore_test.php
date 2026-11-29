@@ -16,6 +16,7 @@
 
 namespace mod_adaptivereview;
 
+use mod_adaptivereview\local\card_media_manager;
 use mod_adaptivereview\local\review_manager;
 
 /**
@@ -65,6 +66,17 @@ final class backup_restore_test extends \advanced_testcase {
         $DB->set_field('adaptivereview_cards', 'question', 'Backup identity card', ['id' => $reviewcard->id]);
         $reviewcard->question = 'Backup identity card';
         $DB->set_field('adaptivereview_cards', 'archived', 1, ['id' => $archivedcardid]);
+        card_media_manager::store_audio((int) $reviewcard->id, [
+            'role' => 'pronunciation',
+            'sortorder' => 0,
+            'textcontent' => '',
+            'translation' => '',
+            'transliteration' => '',
+        ], [
+            'content' => 'backup audio bytes',
+            'mimetype' => 'audio/mpeg',
+            'filename' => 'pronunciation.mp3',
+        ], 1000000);
 
         $includedsession = review_manager::start_session(
             (int) $source->id,
@@ -139,6 +151,20 @@ final class backup_restore_test extends \advanced_testcase {
             'userid' => $includedstudent->id,
             'cardid' => $restoredcardid,
         ]));
+        $restoredmedia = $DB->get_record(
+            'adaptivereview_card_media',
+            ['cardid' => $restoredcardid, 'role' => 'pronunciation'],
+            '*',
+            MUST_EXIST
+        );
+        $this->assertTrue(get_file_storage()->file_exists(
+            \context_system::instance()->id,
+            'mod_adaptivereview',
+            card_media_manager::FILEAREA,
+            $restoredmedia->id,
+            '/',
+            $restoredmedia->filename
+        ));
         $this->assertFalse($DB->record_exists('adaptivereview_mastery', [
             'userid' => $otherstudent->id,
             'cardid' => $restoredcardid,

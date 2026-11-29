@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc4 - 2026-11-29
+
+- Import Cerego vocabulary CSV exports with pronunciation and example-sentence audio.
+- Copy imported Cerego audio into authenticated Moodle file storage so signed source links may expire safely.
+- Display pronunciation audio on card fronts and translated audio examples on card backs.
+- Preserve card media when sets are duplicated and when activities are backed up and restored.
+
 Alle nennenswerten Änderungen an diesem Projekt werden in dieser Datei dokumentiert.
 
 ## [1.0.0-rc3] - 2026-11-22 (CSV Card Import)

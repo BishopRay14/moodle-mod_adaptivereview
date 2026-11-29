@@ -39,6 +39,10 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
 
         $paths[] = new restore_path_element('adaptivereview', '/activity/adaptivereview');
         $paths[] = new restore_path_element('adaptivereview_item', '/activity/adaptivereview/items/item');
+        $paths[] = new restore_path_element(
+            'adaptivereview_card_media',
+            '/activity/adaptivereview/items/item/mediaitems/media'
+        );
 
         if ($userinfo) {
             $paths[] = new restore_path_element('adaptivereview_mastery', '/activity/adaptivereview/items/item/masteries/mastery');
@@ -123,6 +127,27 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
     }
 
     /**
+     * Restore structured card media and map its canonical file.
+     *
+     * @param array $data Decoded backup data.
+     */
+    protected function process_adaptivereview_card_media($data) {
+        global $DB;
+
+        $data = (object) $data;
+        $oldid = $data->id;
+        $data->cardid = $this->get_new_parentid('adaptivereview_item');
+        $newid = $DB->insert_record('adaptivereview_card_media', $data);
+        $this->set_mapping(
+            'adaptivereview_card_media',
+            $oldid,
+            $newid,
+            true,
+            \context_system::instance()->id
+        );
+    }
+
+    /**
      * Restore a student's lifelong mastery record.
      *
      * @param array $data Decoded backup data.
@@ -204,5 +229,11 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
     protected function after_execute() {
         // Add adaptivereview related files, no need to match by itemname (just internally handled context).
         $this->add_related_files('mod_adaptivereview', 'intro', null);
+        $this->add_related_files(
+            'mod_adaptivereview',
+            \mod_adaptivereview\local\card_media_manager::FILEAREA,
+            'adaptivereview_card_media',
+            \context_system::instance()->id
+        );
     }
 }

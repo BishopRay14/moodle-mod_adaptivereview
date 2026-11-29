@@ -27,6 +27,7 @@ namespace mod_adaptivereview\external;
 
 use core_external\external_api;
 use mod_adaptivereview\external;
+use mod_adaptivereview\local\card_media_manager;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -160,6 +161,14 @@ final class external_test extends \core_external\tests\externallib_testcase {
      */
     public function test_get_cards_by_box(): void {
         [$course, $student, $adaptivereview, $card] = $this->create_adaptivereview_activity();
+        card_media_manager::store_audio((int) $card->id, [
+            'role' => 'pronunciation',
+            'sortorder' => 0,
+        ], [
+            'content' => 'external service audio',
+            'mimetype' => 'audio/mpeg',
+            'filename' => 'term.mp3',
+        ]);
 
         // Must be logged in as the student.
         $this->setUser($student);
@@ -173,6 +182,9 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertCount(1, $result);
         $this->assertEquals($card->question, $result[0]['question']);
         $this->assertEquals($card->answer, $result[0]['answer']);
+        $this->assertCount(1, $result[0]['media']);
+        $this->assertSame('pronunciation', $result[0]['media'][0]['role']);
+        $this->assertStringContainsString('/mod/adaptivereview/media.php', $result[0]['media'][0]['audiourl']);
     }
 
     /**

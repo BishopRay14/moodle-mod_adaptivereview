@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="mod/adaptivereview/db" VERSION="2026102000" COMMENT="XMLDB file for mod_adaptivereview"
+<XMLDB PATH="mod/adaptivereview/db" VERSION="2026112900" COMMENT="XMLDB file for mod_adaptivereview"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -23,6 +23,28 @@
       <INDEXES>
         <INDEX NAME="archived" UNIQUE="false" FIELDS="archived"/>
         <INDEX NAME="category" UNIQUE="false" FIELDS="category"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="adaptivereview_card_media" COMMENT="Structured media and examples attached to global cards">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="cardid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="role" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="pronunciation or example"/>
+        <FIELD NAME="sortorder" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="textcontent" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Example sentence text"/>
+        <FIELD NAME="translation" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Example sentence translation"/>
+        <FIELD NAME="transliteration" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Optional transliteration"/>
+        <FIELD NAME="filename" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="mimetype" TYPE="char" LENGTH="100" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="cardid" TYPE="foreign" FIELDS="cardid" REFTABLE="adaptivereview_cards" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="cardid_role_sortorder" UNIQUE="false" FIELDS="cardid, role, sortorder"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="adaptivereview_sets" COMMENT="Reusable sets of global Adaptive Review cards">

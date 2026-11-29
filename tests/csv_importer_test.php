@@ -70,4 +70,39 @@ final class csv_importer_test extends \basic_testcase {
         $this->assertSame(2, $missingvalue['errors'][0]['row']);
         $this->assertSame(3, $missingvalue['errors'][1]['row']);
     }
+
+    /**
+     * Cerego vocabulary exports map terms, definitions, and sentence audio.
+     */
+    public function test_parse_cerego_vocabulary_csv(): void {
+        $content = 'item_type,anchor_text,association_text,anchor_sound,sentence_1_text,' .
+            'sentence_1_translation,sentence_1_sound,sentence_2_text,sentence_2_translation,sentence_2_sound' . "\n" .
+            'vocabulary,μακάριος,blessed,https://prod.assets.cerego.com/audio/term.mp3,' .
+            'μακάριοι οἱ πτωχοί,Blessed are the poor,https://prod.assets.cerego.com/audio/one.mp3,' .
+            'μακάριοι οἱ καθαροί,Blessed are the pure,https://prod.assets.cerego.com/audio/two.mp3' . "\n";
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertEmpty($parsed['errors']);
+        $this->assertCount(1, $parsed['cards']);
+        $this->assertSame('μακάριος', $parsed['cards'][0]['question']);
+        $this->assertSame('blessed', $parsed['cards'][0]['answer']);
+        $this->assertSame('cerego_vocabulary', $parsed['cards'][0]['sourceformat']);
+        $this->assertCount(3, $parsed['cards'][0]['media']);
+        $this->assertSame('pronunciation', $parsed['cards'][0]['media'][0]['role']);
+        $this->assertSame('Blessed are the poor', $parsed['cards'][0]['media'][1]['translation']);
+    }
+
+    /**
+     * Unapproved media hosts are rejected before preview data is stored.
+     */
+    public function test_parse_cerego_rejects_external_media_host(): void {
+        $content = "item_type,anchor_text,association_text,anchor_sound\n" .
+            "vocabulary,λόγος,word,https://example.com/audio.mp3\n";
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertSame('invalidceregourl', $parsed['errors'][0]['code']);
+        $this->assertSame(2, $parsed['errors'][0]['row']);
+    }
 }

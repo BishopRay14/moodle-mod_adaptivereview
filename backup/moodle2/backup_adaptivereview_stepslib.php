@@ -45,6 +45,11 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
         $item = new backup_nested_element('item', ['id'], [
             'question', 'answer', 'hint', 'category', 'archived', 'sortorder',
         ]);
+        $mediaitems = new backup_nested_element('mediaitems');
+        $media = new backup_nested_element('media', ['id'], [
+            'role', 'sortorder', 'textcontent', 'translation', 'transliteration',
+            'filename', 'mimetype', 'timecreated', 'timemodified',
+        ]);
 
         $masteries = new backup_nested_element('masteries');
         $mastery = new backup_nested_element('mastery', ['id'], [
@@ -67,6 +72,8 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
         // Build the tree.
         $adaptivereview->add_child($items);
         $items->add_child($item);
+        $item->add_child($mediaitems);
+        $mediaitems->add_child($media);
 
         $item->add_child($masteries);
         $masteries->add_child($mastery);
@@ -85,6 +92,7 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
               WHERE ar.id = ?",
             [backup::VAR_ACTIVITYID]
         );
+        $media->set_source_table('adaptivereview_card_media', ['cardid' => backup::VAR_PARENTID], 'sortorder ASC, id ASC');
 
         // Export user progress only if userinfo is included in the backup.
         if ($this->get_setting_value('userinfo')) {
@@ -113,6 +121,12 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
 
         // Annotate file areas (intro text files).
         $adaptivereview->annotate_files('mod_adaptivereview', 'intro', null); // Intro might have embedded images
+        $media->annotate_files(
+            'mod_adaptivereview',
+            \mod_adaptivereview\local\card_media_manager::FILEAREA,
+            'id',
+            \context_system::instance()->id
+        );
 
         return $this->prepare_activity_structure($adaptivereview);
     }

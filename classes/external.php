@@ -30,6 +30,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use mod_adaptivereview\local\card_media_manager;
 use mod_adaptivereview\local\review_manager;
 use mod_adaptivereview\local\review_queue_policy;
 use mod_adaptivereview\local\student_summary;
@@ -293,6 +294,7 @@ class external extends external_api {
                 'answer' => $resolve($card->answer),
                 'hint' => $resolve($card->hint ? $card->hint : ''),
                 'category' => $card->category ? $card->category : '',
+                'media' => card_media_manager::get_for_client((int) $card->id, (int) $instanceid),
                 'masteryscore' => round($masteryscore, 1),
                 'progresspercent' => round(min(
                     100.0,
@@ -325,6 +327,17 @@ class external extends external_api {
                 'answer' => new external_value(PARAM_RAW, 'Answer HTML'),
                 'hint' => new external_value(PARAM_RAW, 'Optional hint HTML', VALUE_OPTIONAL),
                 'category' => new external_value(PARAM_TEXT, 'Optional category', VALUE_OPTIONAL),
+                'media' => new external_multiple_structure(
+                    new external_single_structure([
+                        'id' => new external_value(PARAM_INT, 'Media ID'),
+                        'role' => new external_value(PARAM_ALPHA, 'Media role'),
+                        'sortorder' => new external_value(PARAM_INT, 'Display order'),
+                        'textcontent' => new external_value(PARAM_TEXT, 'Example sentence'),
+                        'translation' => new external_value(PARAM_TEXT, 'Example translation'),
+                        'transliteration' => new external_value(PARAM_TEXT, 'Optional transliteration'),
+                        'audiourl' => new external_value(PARAM_URL, 'Authenticated Moodle audio URL'),
+                    ])
+                ),
                 'masteryscore' => new external_value(PARAM_FLOAT, 'Current mastery score'),
                 'progresspercent' => new external_value(PARAM_FLOAT, 'Progress toward this activity goal'),
                 'atgoal' => new external_value(PARAM_BOOL, 'Whether this card has reached the activity goal'),
