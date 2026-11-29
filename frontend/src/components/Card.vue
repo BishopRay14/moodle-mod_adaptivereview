@@ -55,12 +55,18 @@
           <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-slate-800 text-center max-w-xl" v-html="card.question"></h2>
           <audio
             v-if="pronunciation"
-            :src="pronunciation.audiourl"
+            :src="pronunciation.mediaurl"
             controls
             preload="none"
             class="w-full max-w-xs"
             aria-label="Play pronunciation"
           ></audio>
+          <img
+            v-if="questionImage"
+            :src="questionImage.mediaurl"
+            alt="Card question illustration"
+            class="max-h-72 max-w-full rounded-xl border border-slate-200 object-contain"
+          >
         </div>
 
         <div class="w-full">
@@ -147,7 +153,26 @@
         </div>
 
         <div class="flex-1 flex flex-col justify-center">
-          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight mb-6 text-center" v-html="card.answer"></h3>
+          <div
+            class="card-rich-answer text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight mb-6 text-center"
+            v-html="card.answer"
+          ></div>
+
+          <img
+            v-if="answerImage"
+            :src="answerImage.mediaurl"
+            alt="Card answer illustration"
+            class="max-h-72 max-w-full mx-auto mb-6 rounded-xl border border-slate-200 object-contain"
+          >
+
+          <audio
+            v-if="answerAudio"
+            :src="answerAudio.mediaurl"
+            controls
+            preload="none"
+            class="w-full max-w-xs mx-auto mb-6"
+            aria-label="Play answer audio"
+          ></audio>
 
           <div v-if="examples.length" class="space-y-4 mb-6">
             <div
@@ -155,11 +180,11 @@
               :key="example.id"
               class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-left"
             >
-              <div class="font-bold text-slate-800 text-lg">{{ example.textcontent }}</div>
+              <div class="font-bold text-slate-800 text-lg" v-html="example.textcontent"></div>
               <div v-if="example.transliteration" class="text-sm text-slate-500 mt-1">{{ example.transliteration }}</div>
-              <div class="text-slate-600 mt-2">{{ example.translation }}</div>
+              <div class="text-slate-600 mt-2" v-html="example.translation"></div>
               <audio
-                :src="example.audiourl"
+                :src="example.mediaurl"
                 controls
                 preload="none"
                 class="w-full mt-3"
@@ -267,6 +292,18 @@ const masteryLabel = computed(() => masteryScore.value.toFixed(1));
 
 const pronunciation = computed(() => {
   return (props.card?.media ?? []).find((item) => item.role === 'pronunciation') ?? null;
+});
+
+const questionImage = computed(() => {
+  return (props.card?.media ?? []).find((item) => item.role === 'questionimage') ?? null;
+});
+
+const answerImage = computed(() => {
+  return (props.card?.media ?? []).find((item) => item.role === 'answerimage') ?? null;
+});
+
+const answerAudio = computed(() => {
+  return (props.card?.media ?? []).find((item) => item.role === 'answeraudio') ?? null;
 });
 
 const examples = computed(() => {

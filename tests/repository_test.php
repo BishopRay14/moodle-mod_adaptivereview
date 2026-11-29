@@ -108,9 +108,10 @@ final class repository_test extends \advanced_testcase {
         $adminid = (int) get_admin()->id;
         $set = repository_manager::create_set('Greek vocabulary', '', 3.0, $adminid, 1000);
         $fetcher = static function (string $url): array {
+            $isimage = str_ends_with((string) parse_url($url, PHP_URL_PATH), '.jpg');
             return [
-                'content' => 'test mp3 bytes for ' . $url,
-                'mimetype' => 'audio/mpeg',
+                'content' => 'test media bytes for ' . $url,
+                'mimetype' => $isimage ? 'image/jpeg' : 'audio/mpeg',
                 'filename' => basename(parse_url($url, PHP_URL_PATH)),
             ];
         };
@@ -131,6 +132,14 @@ final class repository_test extends \advanced_testcase {
                 'translation' => 'Blessed are the poor',
                 'transliteration' => '',
             ],
+            [
+                'role' => 'questionimage',
+                'sortorder' => 0,
+                'url' => 'https://assets-cerego-com.s3.us-west-2.amazonaws.com/diagram.jpg',
+                'textcontent' => '',
+                'translation' => '',
+                'transliteration' => '',
+            ],
         ];
 
         $result = repository_manager::import_cards($set->id, [[
@@ -141,9 +150,9 @@ final class repository_test extends \advanced_testcase {
         ]], $adminid, 1100, $fetcher);
 
         $this->assertSame(1, $result->created);
-        $this->assertSame(2, $result->mediaimported);
+        $this->assertSame(3, $result->mediaimported);
         $cardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $set->id]);
-        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
         $stored = $DB->get_record('adaptivereview_card_media', [
             'cardid' => $cardid,
             'role' => 'pronunciation',
@@ -160,7 +169,7 @@ final class repository_test extends \advanced_testcase {
         $copy = repository_manager::duplicate_set($set->id, 'Greek copy', $adminid, 1200);
         $copycardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $copy->id]);
         $this->assertNotEquals($cardid, $copycardid);
-        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $copycardid]));
+        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $copycardid]));
 
         $repeat = repository_manager::import_cards($set->id, [[
             'question' => 'μακάριος',
@@ -168,7 +177,7 @@ final class repository_test extends \advanced_testcase {
             'media' => $media,
         ]], $adminid, 1300, $fetcher);
         $this->assertSame(0, $repeat->mediaimported);
-        $this->assertEquals(2, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
     }
 
     /**

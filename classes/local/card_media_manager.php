@@ -29,17 +29,21 @@ class card_media_manager {
     /** File area containing canonical global card audio. */
     public const FILEAREA = 'cardmedia';
 
-    /** Maximum size of one downloaded audio file (10 MB). */
-    public const MAX_AUDIO_BYTES = 10485760;
+    /** Maximum size of one downloaded media file (10 MB). */
+    public const MAX_MEDIA_BYTES = 10485760;
 
-    /** @var array MIME types accepted for this audio-first phase. */
-    private const AUDIO_MIMES = [
+    /** @var array MIME types accepted from a Cerego export. */
+    private const MEDIA_MIMES = [
         'audio/mpeg',
         'audio/mp3',
         'audio/ogg',
         'audio/wav',
         'audio/x-wav',
         'audio/mp4',
+        'image/gif',
+        'image/jpeg',
+        'image/png',
+        'image/webp',
     ];
 
     /**
@@ -66,8 +70,8 @@ class card_media_manager {
             if (!csv_importer::valid_cerego_media_url($url)) {
                 throw new \invalid_parameter_exception('The Cerego media URL is not allowed.');
             }
-            $download = $fetcher ? $fetcher($url) : self::download_audio($url);
-            self::store_audio($cardid, $item, $download, $now);
+            $download = $fetcher ? $fetcher($url) : self::download_media($url);
+            self::store_media($cardid, $item, $download, $now);
             $stored++;
         }
         return $stored;
@@ -83,15 +87,28 @@ class card_media_manager {
      * @return stdClass Media record.
      */
     public static function store_audio(int $cardid, array $item, array $download, ?int $now = null): \stdClass {
+        return self::store_media($cardid, $item, $download, $now);
+    }
+
+    /**
+     * Store one validated media file and its display metadata.
+     *
+     * @param int $cardid Global card ID.
+     * @param array $item Parsed media descriptor.
+     * @param array $download Download data.
+     * @param int|null $now Testable timestamp.
+     * @return stdClass Media record.
+     */
+    public static function store_media(int $cardid, array $item, array $download, ?int $now = null): \stdClass {
         global $DB;
 
         $content = (string) ($download['content'] ?? '');
         $mimetype = strtolower(trim((string) ($download['mimetype'] ?? '')));
         $filename = clean_filename((string) ($download['filename'] ?? 'audio.mp3'));
-        if ($content === '' || strlen($content) > self::MAX_AUDIO_BYTES) {
+        if ($content === '' || strlen($content) > self::MAX_MEDIA_BYTES) {
             throw new \moodle_exception('ceregoaudiodownloadfailed', 'mod_adaptivereview');
         }
-        if (!in_array($mimetype, self::AUDIO_MIMES, true)) {
+        if (!in_array($mimetype, self::MEDIA_MIMES, true)) {
             throw new \moodle_exception('ceregoaudiotypeinvalid', 'mod_adaptivereview');
         }
         if ($filename === '') {
@@ -100,7 +117,19 @@ class card_media_manager {
         \core\antivirus\manager::scan_data($content);
         $DB->get_record('adaptivereview_cards', ['id' => $cardid], 'id', MUST_EXIST);
         $role = (string) ($item['role'] ?? '');
-        if (!in_array($role, ['pronunciation', 'example'], true)) {
+        if (
+            !in_array(
+                $role,
+                [
+                'answeraudio',
+                'answerimage',
+                'example',
+                'pronunciation',
+                'questionimage',
+                ],
+                true
+            )
+        ) {
             throw new \invalid_parameter_exception('Invalid card media role.');
         }
         $now = $now ?? time();
@@ -108,8 +137,8 @@ class card_media_manager {
             'cardid' => $cardid,
             'role' => $role,
             'sortorder' => (int) ($item['sortorder'] ?? 0),
-            'textcontent' => clean_param((string) ($item['textcontent'] ?? ''), PARAM_TEXT),
-            'translation' => clean_param((string) ($item['translation'] ?? ''), PARAM_TEXT),
+            'textcontent' => clean_param((string) ($item['textcontent'] ?? ''), PARAM_CLEANHTML),
+            'translation' => clean_param((string) ($item['translation'] ?? ''), PARAM_CLEANHTML),
             'transliteration' => clean_param((string) ($item['transliteration'] ?? ''), PARAM_TEXT),
             'filename' => $filename,
             'mimetype' => $mimetype,
@@ -155,7 +184,8 @@ class card_media_manager {
                 'textcontent' => (string) ($record->textcontent ?? ''),
                 'translation' => (string) ($record->translation ?? ''),
                 'transliteration' => (string) ($record->transliteration ?? ''),
-                'audiourl' => (new \moodle_url('/mod/adaptivereview/media.php', [
+                'mimetype' => (string) $record->mimetype,
+                'mediaurl' => (new \moodle_url('/mod/adaptivereview/media.php', [
                     'instanceid' => $instanceid,
                     'mediaid' => $record->id,
                 ]))->out(false),
@@ -189,7 +219,7 @@ class card_media_manager {
             if (!$sourcefile) {
                 continue;
             }
-            self::store_audio($targetcardid, [
+            self::store_media($targetcardid, [
                 'role' => $record->role,
                 'sortorder' => $record->sortorder,
                 'textcontent' => $record->textcontent,
@@ -209,7 +239,7 @@ class card_media_manager {
      * @param string $url Cerego asset URL.
      * @return array
      */
-    private static function download_audio(string $url): array {
+    private static function download_media(string $url): array {
         global $CFG;
 
         require_once($CFG->libdir . '/filelib.php');
@@ -217,10 +247,10 @@ class card_media_manager {
         $content = $curl->get($url, [], [
             'CURLOPT_TIMEOUT' => 45,
             'CURLOPT_CONNECTTIMEOUT' => 15,
-            'CURLOPT_MAXFILESIZE' => self::MAX_AUDIO_BYTES,
+            'CURLOPT_MAXFILESIZE' => self::MAX_MEDIA_BYTES,
         ]);
         $info = $curl->get_info();
-        if ($curl->get_errno() || !is_string($content) || $content === '' || strlen($content) > self::MAX_AUDIO_BYTES) {
+        if ($curl->get_errno() || !is_string($content) || $content === '' || strlen($content) > self::MAX_MEDIA_BYTES) {
             throw new \moodle_exception('ceregoaudiodownloadfailed', 'mod_adaptivereview');
         }
         $mimetype = strtolower(trim((string) ($info['content_type'] ?? '')));

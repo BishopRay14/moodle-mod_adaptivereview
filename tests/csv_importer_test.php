@@ -105,4 +105,46 @@ final class csv_importer_test extends \basic_testcase {
         $this->assertSame('invalidceregourl', $parsed['errors'][0]['code']);
         $this->assertSame(2, $parsed['errors'][0]['row']);
     }
+
+    /**
+     * Cerego concepts spanning several rows are converted into usable cards.
+     */
+    public function test_parse_cerego_groups_sequences_regions_and_multiple_answers(): void {
+        $header = 'item_type,anchor_text,anchor_image,association_text' . "\n";
+        $content = $header .
+            'passage,"Faith leads unto works",,works' . "\n" .
+            'sequence,"Stages of growth",,Beginning' . "\n" .
+            'sequence,"Stages of growth",,Completion' . "\n" .
+            'question_and_answer,"Why obey?",,"To please God"' . "\n" .
+            'question_and_answer,"Why obey?",,"To grow in faith"' . "\n" .
+            'region,,https://assets-cerego-com.s3.us-west-2.amazonaws.com/diagram.jpg,Conversion' . "\n" .
+            'region,,https://assets-cerego-com.s3.us-west-2.amazonaws.com/diagram.jpg,Death' . "\n" .
+            'association,"Romans 6",,"Dead to sin"' . "\n";
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertEmpty($parsed['errors']);
+        $this->assertCount(5, $parsed['cards']);
+        $this->assertSame('Faith leads unto _____', $parsed['cards'][0]['question']);
+        $this->assertSame('<ol><li>Beginning</li><li>Completion</li></ol>', $parsed['cards'][1]['answer']);
+        $this->assertSame('<ul><li>To please God</li><li>To grow in faith</li></ul>', $parsed['cards'][2]['answer']);
+        $this->assertSame('Identify the numbered regions in order.', $parsed['cards'][3]['question']);
+        $this->assertSame('questionimage', $parsed['cards'][3]['media'][0]['role']);
+        $this->assertSame('Romans 6', $parsed['cards'][4]['question']);
+    }
+
+    /**
+     * Grouped Cerego rows still respect the upload row limit.
+     */
+    public function test_parse_cerego_limits_grouped_rows(): void {
+        $content = "item_type,anchor_text,association_text\n";
+        for ($index = 0; $index <= csv_importer::MAX_ROWS; $index++) {
+            $content .= "sequence,One sequence,Step {$index}\n";
+        }
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertSame('toomanyrows', $parsed['errors'][0]['code']);
+        $this->assertSame(csv_importer::MAX_ROWS, $parsed['errors'][0]['limit']);
+    }
 }

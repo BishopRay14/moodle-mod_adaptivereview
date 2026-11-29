@@ -253,8 +253,8 @@ if (data_submitted() && confirm_sesskey()) {
                         'role' => clean_param((string) ($media['role'] ?? ''), PARAM_ALPHA),
                         'sortorder' => (int) ($media['sortorder'] ?? 0),
                         'url' => (string) ($media['url'] ?? ''),
-                        'textcontent' => clean_param((string) ($media['textcontent'] ?? ''), PARAM_TEXT),
-                        'translation' => clean_param((string) ($media['translation'] ?? ''), PARAM_TEXT),
+                        'textcontent' => clean_param((string) ($media['textcontent'] ?? ''), PARAM_CLEANHTML),
+                        'translation' => clean_param((string) ($media['translation'] ?? ''), PARAM_CLEANHTML),
                         'transliteration' => clean_param((string) ($media['transliteration'] ?? ''), PARAM_TEXT),
                     ];
                 }, $card['media'] ?? []),

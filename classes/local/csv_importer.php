@@ -48,8 +48,8 @@ class csv_importer {
             return ['cards' => [], 'errors' => [['code' => 'emptyfile']]];
         }
 
-        if (self::is_cerego_vocabulary_csv($content)) {
-            return self::parse_cerego_vocabulary($content);
+        if (self::is_cerego_csv($content)) {
+            return self::parse_cerego($content);
         }
 
         $handle = fopen('php://temp', 'r+');
@@ -164,12 +164,12 @@ class csv_importer {
     }
 
     /**
-     * Detect the Cerego vocabulary export used by language sets.
+     * Detect a supported Cerego set export.
      *
      * @param string $content Raw CSV content.
      * @return bool
      */
-    private static function is_cerego_vocabulary_csv(string $content): bool {
+    private static function is_cerego_csv(string $content): bool {
         $firstline = strtok($content, "\r\n");
         if ($firstline === false) {
             return false;
@@ -181,7 +181,7 @@ class csv_importer {
     }
 
     /**
-     * Parse a Cerego vocabulary export into cards and structured audio.
+     * Parse a Cerego export into review cards and structured media.
      *
      * The signed Cerego URLs are retained only in the one-hour confirmation
      * preview. The media manager copies each file into Moodle on confirmation.
@@ -189,7 +189,7 @@ class csv_importer {
      * @param string $content Raw CSV content.
      * @return array{cards: array, errors: array}
      */
-    private static function parse_cerego_vocabulary(string $content): array {
+    private static function parse_cerego(string $content): array {
         $handle = fopen('php://temp', 'r+');
         if ($handle === false) {
             return ['cards' => [], 'errors' => [['code' => 'unreadable']]];
@@ -209,41 +209,47 @@ class csv_importer {
             return isset($columns[$name]) ? trim((string) ($row[$columns[$name]] ?? '')) : '';
         };
 
-        $cards = [];
+        $singles = [];
+        $groups = [];
         $errors = [];
         $rownumber = 1;
+        $datarows = 0;
         while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             $rownumber++;
             if (self::row_is_empty($row)) {
                 continue;
             }
-            if (count($cards) >= self::MAX_ROWS) {
+            $datarows++;
+            if ($datarows > self::MAX_ROWS) {
                 $errors[] = ['code' => 'toomanyrows', 'limit' => self::MAX_ROWS];
                 break;
             }
-            if (strtolower($value($row, 'item_type')) !== 'vocabulary') {
+            $type = strtolower($value($row, 'item_type'));
+            if (
+                !in_array(
+                    $type,
+                    [
+                    'association',
+                    'passage',
+                    'question_and_answer',
+                    'region',
+                    'sequence',
+                    'vocabulary',
+                    ],
+                    true
+                )
+            ) {
                 $errors[] = ['code' => 'unsupportedceregoitem', 'row' => $rownumber];
                 continue;
             }
             $question = $value($row, 'anchor_text');
             $answer = $value($row, 'association_text');
-            if ($question === '' || $answer === '') {
+            if (($question === '' && $type !== 'region') || $answer === '') {
                 $errors[] = ['code' => 'missingvalue', 'row' => $rownumber];
                 continue;
             }
 
-            $media = [];
-            $pronunciation = $value($row, 'anchor_sound');
-            if ($pronunciation !== '') {
-                $media[] = [
-                    'role' => 'pronunciation',
-                    'sortorder' => 0,
-                    'url' => $pronunciation,
-                    'textcontent' => '',
-                    'translation' => '',
-                    'transliteration' => $value($row, 'anchor_transliteration'),
-                ];
-            }
+            $media = self::cerego_primary_media($row, $value);
             for ($number = 1; $number <= 2; $number++) {
                 $sentence = $value($row, 'sentence_' . $number . '_text');
                 $translation = $value($row, 'sentence_' . $number . '_translation');
@@ -269,21 +275,116 @@ class csv_importer {
                     $errors[] = ['code' => 'invalidceregourl', 'row' => $rownumber];
                 }
             }
-            $cards[] = [
+
+            if ($type === 'passage') {
+                $blanked = preg_replace('/' . preg_quote($answer, '/') . '/iu', '_____', $question, 1);
+                $question = $blanked === null ? $question : $blanked;
+            }
+            $card = [
                 'row' => $rownumber,
                 'question' => $question,
                 'answer' => $answer,
                 'hint' => '',
-                'category' => 'Vocabulary',
+                'category' => self::cerego_category($type),
                 'media' => $media,
-                'sourceformat' => 'cerego_vocabulary',
+                'sourceformat' => 'cerego_' . $type,
             ];
+
+            if (in_array($type, ['question_and_answer', 'sequence', 'region'], true)) {
+                $groupkey = self::cerego_group_key($type, $question, $value($row, 'anchor_image'));
+                if (!isset($groups[$groupkey])) {
+                    $groups[$groupkey] = $card + ['type' => $type, 'answers' => []];
+                    if ($type === 'region') {
+                        $groups[$groupkey]['question'] = get_string('ceregoregionquestion', 'mod_adaptivereview');
+                    }
+                }
+                $groups[$groupkey]['answers'][] = $answer;
+                continue;
+            }
+            $singles[] = $card;
         }
         fclose($handle);
+
+        $cards = $singles;
+        foreach ($groups as $group) {
+            $answers = $group['answers'];
+            if ($group['type'] === 'question_and_answer' && count($answers) === 1) {
+                $group['answer'] = reset($answers);
+            } else {
+                $tag = $group['type'] === 'question_and_answer' ? 'ul' : 'ol';
+                $items = array_map(static function (string $answer): string {
+                    return '<li>' . htmlspecialchars($answer, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</li>';
+                }, $answers);
+                $group['answer'] = '<' . $tag . '>' . implode('', $items) . '</' . $tag . '>';
+            }
+            unset($group['type'], $group['answers']);
+            $cards[] = $group;
+        }
+        usort($cards, static function (array $first, array $second): int {
+            return $first['row'] <=> $second['row'];
+        });
         if (!$cards && !$errors) {
             $errors[] = ['code' => 'nocards'];
         }
         return ['cards' => $cards, 'errors' => $errors];
+    }
+
+    /**
+     * Build media descriptors shared by Cerego item types.
+     *
+     * @param array $row CSV row.
+     * @param callable $value Column accessor.
+     * @return array
+     */
+    private static function cerego_primary_media(array $row, callable $value): array {
+        $definitions = [
+            ['anchor_sound', 'pronunciation'],
+            ['association_sound', 'answeraudio'],
+            ['anchor_image', 'questionimage'],
+            ['association_image', 'answerimage'],
+        ];
+        $media = [];
+        foreach ($definitions as [$column, $role]) {
+            $url = $value($row, $column);
+            if ($url === '') {
+                continue;
+            }
+            $media[] = [
+                'role' => $role,
+                'sortorder' => 0,
+                'url' => $url,
+                'textcontent' => '',
+                'translation' => '',
+                'transliteration' => $role === 'pronunciation' ? $value($row, 'anchor_transliteration') : '',
+            ];
+        }
+        return $media;
+    }
+
+    /**
+     * Human-readable repository category for a Cerego item type.
+     *
+     * @param string $type Cerego item type.
+     * @return string
+     */
+    private static function cerego_category(string $type): string {
+        return match ($type) {
+            'question_and_answer' => 'Question and answer',
+            default => ucfirst($type),
+        };
+    }
+
+    /**
+     * Stable grouping key for multi-row Cerego concepts.
+     *
+     * @param string $type Cerego item type.
+     * @param string $question Anchor text.
+     * @param string $image Anchor image URL.
+     * @return string
+     */
+    private static function cerego_group_key(string $type, string $question, string $image): string {
+        $identity = $type === 'region' ? preg_replace('/\?.*$/', '', $image) : $question;
+        return hash('sha256', $type . "\0" . $identity);
     }
 
     /**
@@ -298,6 +399,10 @@ class csv_importer {
             return false;
         }
         $host = strtolower((string) ($parts['host'] ?? ''));
-        return $host === 'prod.assets.cerego.com' || $host === 'assets.cerego.com';
+        return in_array($host, [
+            'assets-cerego-com.s3.us-west-2.amazonaws.com',
+            'assets.cerego.com',
+            'prod.assets.cerego.com',
+        ], true);
     }
 }

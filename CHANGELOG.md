@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc5 - 2026-11-29
+
+- Import complete Cerego set exports containing association, passage, question-and-answer, region, sequence, and vocabulary items.
+- Group sequence steps, multiple correct answers, and numbered image regions into reviewable cards while preserving source order.
+- Import question and answer images alongside pronunciation and example-sentence audio into authenticated Moodle file storage.
+- Render structured answers, images, audio, translations, and examples in the learner review interface.
+- Add regression coverage based on all three supplied Cerego export formats.
+
 ## 1.0.0-rc4 - 2026-11-29
 
 - Import Cerego vocabulary CSV exports with pronunciation and example-sentence audio.

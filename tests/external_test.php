@@ -184,7 +184,7 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals($card->answer, $result[0]['answer']);
         $this->assertCount(1, $result[0]['media']);
         $this->assertSame('pronunciation', $result[0]['media'][0]['role']);
-        $this->assertStringContainsString('/mod/adaptivereview/media.php', $result[0]['media'][0]['audiourl']);
+        $this->assertStringContainsString('/mod/adaptivereview/media.php', $result[0]['media'][0]['mediaurl']);
     }
 
     /**
