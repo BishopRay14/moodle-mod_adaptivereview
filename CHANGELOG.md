@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc7 - 2026-11-29
+
+- Keep every card as a normal self-review first, then present an imported quiz only after the learner selects `I Know It`.
+- Use imported distractors for multiple-choice quizzes without automatically turning vocabulary cards into spelling questions.
+
 ## 1.0.0-rc6 - 2026-11-29
 
 - Preserve all meaningful Cerego CSV fields, including item types, side-specific questions, labels, transliterations, and every distractor.

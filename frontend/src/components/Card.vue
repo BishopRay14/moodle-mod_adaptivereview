@@ -52,10 +52,10 @@
 
       <div v-if="!flipped" class="flex flex-col items-center justify-between min-h-[360px]">
         <div class="flex-1 flex flex-col items-center justify-center w-full gap-5">
-          <div v-if="card.anchorquestion" class="text-sm font-bold text-indigo-600" v-html="card.anchorquestion"></div>
+          <div v-if="contextQuestion" class="text-sm font-bold text-indigo-600" v-html="contextQuestion"></div>
           <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-slate-800 text-center max-w-xl" v-html="displayQuestion"></h2>
           <audio
-            v-if="pronunciation && interaction !== 'typed'"
+            v-if="pronunciation && (!quizActive || interaction !== 'typed')"
             :src="pronunciation.mediaurl"
             controls
             preload="none"
@@ -83,7 +83,7 @@
             {{ interactionInstructions }}
           </p>
 
-          <div v-if="mode === 'review' && interaction === 'multiplechoice'" class="grid gap-3">
+          <div v-if="mode === 'review' && quizActive && interaction === 'multiplechoice'" class="grid gap-3">
             <button
               v-for="choice in choiceOptions"
               :key="choice.key"
@@ -102,7 +102,7 @@
           </div>
 
           <form
-            v-else-if="mode === 'review' && interaction === 'typed'"
+            v-else-if="mode === 'review' && quizActive && interaction === 'typed'"
             class="space-y-4"
             @submit.prevent="submitTypedAnswer"
           >
@@ -129,7 +129,7 @@
             <button
               type="button"
               class="w-full rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all p-5 text-left flex items-center gap-4"
-              @click="chooseAnswer('know')"
+              @click="beginKnownFlow"
             >
               <span class="w-10 h-10 rounded-full border-2 border-white flex items-center justify-center shrink-0">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -328,6 +328,8 @@ const flipped = ref(false);
 const selectedResult = ref(null);
 const typedInput = ref('');
 const choiceOptions = ref([]);
+const quizActive = ref(false);
+const structuredAttempt = ref(false);
 
 const buildChoiceOptions = () => {
   const answerimage = (props.card?.media ?? []).find((item) => item.role === 'answerimage');
@@ -355,6 +357,8 @@ watch(
     flipped.value = false;
     selectedResult.value = null;
     typedInput.value = '';
+    quizActive.value = false;
+    structuredAttempt.value = false;
     buildChoiceOptions();
   },
   { immediate: true }
@@ -372,9 +376,16 @@ const interaction = computed(() => {
 });
 
 const displayQuestion = computed(() => {
-  return interaction.value === 'typed' && props.card?.typedquestion
+  return quizActive.value && interaction.value === 'typed' && props.card?.typedquestion
     ? props.card.typedquestion
     : props.card.question;
+});
+
+const contextQuestion = computed(() => {
+  if (quizActive.value && props.card?.associationquestion) {
+    return props.card.associationquestion;
+  }
+  return props.card?.anchorquestion ?? '';
 });
 
 const displayAnswer = computed(() => {
@@ -385,13 +396,13 @@ const displayAnswer = computed(() => {
 
 const interactionInstructions = computed(() => {
   if (props.mode !== 'review') return 'Think of your answer before revealing it.';
-  if (interaction.value === 'multiplechoice') return 'Choose the best answer.';
-  if (interaction.value === 'typed') return 'Type the term that matches this definition.';
+  if (quizActive.value && interaction.value === 'multiplechoice') return 'Choose the best answer.';
+  if (quizActive.value && interaction.value === 'typed') return 'Type your answer.';
   return 'Think of your answer before revealing it. Choose an option below.';
 });
 
 const resultLabel = computed(() => {
-  if (interaction.value === 'recall') {
+  if (!structuredAttempt.value) {
     return `You said: ${selectedResult.value === 'know' ? 'I Know It' : 'Not Yet'}`;
   }
   return selectedResult.value === 'know' ? 'Correct' : 'Not yet — review the answer';
@@ -436,7 +447,16 @@ const chooseAnswer = (result) => {
   flipped.value = true;
 };
 
+const beginKnownFlow = () => {
+  if (interaction.value === 'multiplechoice' || interaction.value === 'typed') {
+    quizActive.value = true;
+    return;
+  }
+  chooseAnswer('know');
+};
+
 const chooseStructuredAnswer = (iscorrect) => {
+  structuredAttempt.value = true;
   chooseAnswer(iscorrect ? 'know' : 'notyet');
 };
 

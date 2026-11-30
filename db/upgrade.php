@@ -427,5 +427,10 @@ function xmldb_adaptivereview_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026112902, 'adaptivereview');
     }
 
+    if ($oldversion < 2026112903) {
+        // No schema change. Advance the version so Moodle refreshes the corrected learner interface.
+        upgrade_mod_savepoint(true, 2026112903, 'adaptivereview');
+    }
+
     return true;
 }

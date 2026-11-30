@@ -207,6 +207,23 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertSame('multiplechoice', $result[0]['interaction']);
         $this->assertSame('Spell the term', $result[0]['anchorquestion']);
         $this->assertSame('Wrong answer', $result[0]['distractors'][0]['text']);
+
+        // Vocabulary alone must not imply a spelling quiz.
+        $DB->set_field('adaptivereview_cards', 'sourcejson', json_encode([
+            'format' => 'cerego',
+            'itemtype' => 'vocabulary',
+            'rows' => [[
+                'anchor_text' => $card->question,
+                'association_text' => $card->answer,
+            ]],
+            'distractors' => [],
+            'correctanswers' => [$card->answer],
+        ], JSON_THROW_ON_ERROR), ['id' => $card->id]);
+        $result = external::get_cards_by_box($adaptivereview->id, 1);
+        $result = external_api::clean_returnvalue(external::get_cards_by_box_returns(), $result);
+        $this->assertSame('recall', $result[0]['interaction']);
+        $this->assertSame('', $result[0]['typedquestion']);
+        $this->assertSame('', $result[0]['typedanswer']);
     }
 
     /**

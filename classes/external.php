@@ -320,7 +320,14 @@ class external extends external_api {
                 ];
             }
             $itemtype = (string) ($source['itemtype'] ?? '');
-            $interaction = $distractors ? 'multiplechoice' : ($itemtype === 'vocabulary' ? 'typed' : 'recall');
+            $quiztype = strtolower((string) (
+                $sourcerow['quiz_type'] ??
+                $sourcerow['interaction_type'] ??
+                $sourcerow['assessment_type'] ??
+                ''
+            ));
+            $hasspellingquiz = in_array($quiztype, ['spell', 'spelling', 'typed', 'typing'], true);
+            $interaction = $distractors ? 'multiplechoice' : ($hasspellingquiz ? 'typed' : 'recall');
             $result[] = [
                 'id' => $card->id,
                 'question' => $resolve($card->question),
@@ -333,8 +340,8 @@ class external extends external_api {
                 'anchorquestion' => (string) ($sourcerow['anchor_question'] ?? ''),
                 'associationquestion' => (string) ($sourcerow['association_question'] ?? ''),
                 'associationlabel' => (string) ($sourcerow['association_label'] ?? ''),
-                'typedquestion' => $itemtype === 'vocabulary' ? (string) ($sourcerow['association_text'] ?? '') : '',
-                'typedanswer' => $itemtype === 'vocabulary' ? (string) ($sourcerow['anchor_text'] ?? '') : '',
+                'typedquestion' => $hasspellingquiz ? (string) ($sourcerow['association_text'] ?? '') : '',
+                'typedanswer' => $hasspellingquiz ? (string) ($sourcerow['anchor_text'] ?? '') : '',
                 'distractors' => $distractors,
                 'masteryscore' => round($masteryscore, 1),
                 'progresspercent' => round(min(
