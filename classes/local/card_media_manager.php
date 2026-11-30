@@ -123,6 +123,7 @@ class card_media_manager {
                 [
                 'answeraudio',
                 'answerimage',
+                'distractorimage',
                 'example',
                 'pronunciation',
                 'questionimage',

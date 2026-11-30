@@ -288,13 +288,54 @@ class external extends external_api {
                 }
                 return $text;
             };
+            $media = card_media_manager::get_for_client((int) $card->id, (int) $instanceid);
+            $source = json_decode((string) ($card->sourcejson ?? ''), true);
+            $source = is_array($source) ? $source : [];
+            $sourcerow = $source['rows'][0] ?? [];
+            $correctanswers = [];
+            foreach ($source['correctanswers'] ?? [] as $correctanswer) {
+                $correctanswers[\core_text::strtolower(trim(strip_tags((string) $correctanswer)))] = true;
+            }
+            $distractors = [];
+            foreach ($source['distractors'] ?? [] as $distractor) {
+                $distractorkey = \core_text::strtolower(trim(strip_tags((string) ($distractor['text'] ?? ''))));
+                if ($distractorkey !== '' && isset($correctanswers[$distractorkey])) {
+                    continue;
+                }
+                $imageurl = '';
+                foreach ($media as $mediaitem) {
+                    if (
+                        $mediaitem['role'] === 'distractorimage' &&
+                        $mediaitem['sortorder'] === (int) ($distractor['sortorder'] ?? 0)
+                    ) {
+                        $imageurl = $mediaitem['mediaurl'];
+                        break;
+                    }
+                }
+                $distractors[] = [
+                    'text' => (string) ($distractor['text'] ?? ''),
+                    'imageurl' => $imageurl,
+                    'side' => (string) ($distractor['side'] ?? ''),
+                    'sortorder' => (int) ($distractor['sortorder'] ?? 0),
+                ];
+            }
+            $itemtype = (string) ($source['itemtype'] ?? '');
+            $interaction = $distractors ? 'multiplechoice' : ($itemtype === 'vocabulary' ? 'typed' : 'recall');
             $result[] = [
                 'id' => $card->id,
                 'question' => $resolve($card->question),
                 'answer' => $resolve($card->answer),
                 'hint' => $resolve($card->hint ? $card->hint : ''),
                 'category' => $card->category ? $card->category : '',
-                'media' => card_media_manager::get_for_client((int) $card->id, (int) $instanceid),
+                'media' => $media,
+                'sourceitemtype' => $itemtype,
+                'interaction' => $interaction,
+                'anchorquestion' => (string) ($sourcerow['anchor_question'] ?? ''),
+                'associationquestion' => (string) ($sourcerow['association_question'] ?? ''),
+                'associationlabel' => (string) ($sourcerow['association_label'] ?? ''),
+                'typedquestion' => $itemtype === 'vocabulary' ? (string) ($sourcerow['association_text'] ?? '') : '',
+                'typedanswer' => $itemtype === 'vocabulary' ? (string) ($sourcerow['anchor_text'] ?? '') : '',
+                'distractors' => $distractors,
                 'masteryscore' => round($masteryscore, 1),
                 'progresspercent' => round(min(
                     100.0,
@@ -327,6 +368,21 @@ class external extends external_api {
                 'answer' => new external_value(PARAM_RAW, 'Answer HTML'),
                 'hint' => new external_value(PARAM_RAW, 'Optional hint HTML', VALUE_OPTIONAL),
                 'category' => new external_value(PARAM_TEXT, 'Optional category', VALUE_OPTIONAL),
+                'sourceitemtype' => new external_value(PARAM_ALPHANUMEXT, 'Imported source item type'),
+                'interaction' => new external_value(PARAM_ALPHA, 'Learner interaction type'),
+                'anchorquestion' => new external_value(PARAM_RAW, 'Optional source anchor question'),
+                'associationquestion' => new external_value(PARAM_RAW, 'Optional source association question'),
+                'associationlabel' => new external_value(PARAM_TEXT, 'Optional source association label'),
+                'typedquestion' => new external_value(PARAM_RAW, 'Typed-answer prompt'),
+                'typedanswer' => new external_value(PARAM_RAW, 'Typed-answer correct response'),
+                'distractors' => new external_multiple_structure(
+                    new external_single_structure([
+                        'text' => new external_value(PARAM_RAW, 'Distractor text'),
+                        'imageurl' => new external_value(PARAM_URL, 'Optional distractor image URL'),
+                        'side' => new external_value(PARAM_ALPHA, 'Original Cerego side'),
+                        'sortorder' => new external_value(PARAM_INT, 'Distractor display order'),
+                    ])
+                ),
                 'media' => new external_multiple_structure(
                     new external_single_structure([
                         'id' => new external_value(PARAM_INT, 'Media ID'),

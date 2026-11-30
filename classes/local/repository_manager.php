@@ -140,7 +140,8 @@ class repository_manager {
                 (string) ($card->hint ?? ''),
                 (string) ($card->category ?? ''),
                 $userid,
-                $now
+                $now,
+                $card->sourcejson ?? null
             );
             card_media_manager::clone_card_media((int) $card->id, (int) $newcard->id, $now);
         }
@@ -198,6 +199,7 @@ class repository_manager {
      * @param string $category Optional category.
      * @param int $userid Author ID.
      * @param int|null $now Testable timestamp.
+     * @param string|null $sourcejson Imported source metadata.
      * @return stdClass
      */
     public static function create_card(
@@ -207,7 +209,8 @@ class repository_manager {
         string $hint,
         string $category,
         int $userid,
-        ?int $now = null
+        ?int $now = null,
+        ?string $sourcejson = null
     ): \stdClass {
         global $DB;
 
@@ -223,6 +226,7 @@ class repository_manager {
             'answer' => $answer,
             'hint' => $hint,
             'category' => $category === '' ? null : $category,
+            'sourcejson' => $sourcejson,
             'archived' => 0,
             'createdby' => $userid,
             'modifiedby' => $userid,
@@ -298,6 +302,10 @@ class repository_manager {
             }
 
             if ($existing) {
+                if (!empty($card['sourcejson']) && empty($existing->sourcejson)) {
+                    $DB->set_field('adaptivereview_cards', 'sourcejson', $card['sourcejson'], ['id' => $existing->id]);
+                    $existing->sourcejson = $card['sourcejson'];
+                }
                 if (
                     !empty($card['media']) &&
                     !$DB->record_exists('adaptivereview_card_media', ['cardid' => $existing->id])
@@ -330,7 +338,8 @@ class repository_manager {
                 (string) ($card['hint'] ?? ''),
                 (string) ($card['category'] ?? ''),
                 $userid,
-                $now
+                $now,
+                $card['sourcejson'] ?? null
             );
             if (!empty($card['media'])) {
                 $result->mediaimported += card_media_manager::import_remote_media(

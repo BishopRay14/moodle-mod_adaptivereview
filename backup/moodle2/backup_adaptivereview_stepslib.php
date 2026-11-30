@@ -43,7 +43,7 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
 
         $items = new backup_nested_element('items');
         $item = new backup_nested_element('item', ['id'], [
-            'question', 'answer', 'hint', 'category', 'archived', 'sortorder',
+            'question', 'answer', 'hint', 'category', 'sourcejson', 'archived', 'sortorder',
         ]);
         $mediaitems = new backup_nested_element('mediaitems');
         $media = new backup_nested_element('media', ['id'], [

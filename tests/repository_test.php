@@ -98,7 +98,7 @@ final class repository_test extends \advanced_testcase {
     }
 
     /**
-     * Imported Cerego audio is stored locally and copied with duplicated sets.
+     * Imported Cerego media and source metadata survive set duplication.
      */
     public function test_import_and_duplicate_card_media(): void {
         global $DB;
@@ -140,19 +140,36 @@ final class repository_test extends \advanced_testcase {
                 'translation' => '',
                 'transliteration' => '',
             ],
+            [
+                'role' => 'distractorimage',
+                'sortorder' => 1,
+                'url' => 'https://prod.assets.cerego.com/images/wrong.jpg',
+                'textcontent' => 'unhappy',
+                'translation' => '',
+                'transliteration' => '',
+            ],
         ];
+        $sourcejson = json_encode([
+            'format' => 'cerego',
+            'itemtype' => 'vocabulary',
+            'rows' => [['anchor_text' => 'μακάριος', 'association_text' => 'blessed']],
+            'distractors' => [['text' => 'unhappy', 'side' => 'association', 'sortorder' => 1]],
+            'correctanswers' => ['blessed'],
+        ], JSON_THROW_ON_ERROR);
 
         $result = repository_manager::import_cards($set->id, [[
             'question' => 'μακάριος',
             'answer' => 'blessed',
             'category' => 'Vocabulary',
             'media' => $media,
+            'sourcejson' => $sourcejson,
         ]], $adminid, 1100, $fetcher);
 
         $this->assertSame(1, $result->created);
-        $this->assertSame(3, $result->mediaimported);
+        $this->assertSame(4, $result->mediaimported);
         $cardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $set->id]);
-        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $this->assertEquals(4, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $this->assertSame($sourcejson, $DB->get_field('adaptivereview_cards', 'sourcejson', ['id' => $cardid]));
         $stored = $DB->get_record('adaptivereview_card_media', [
             'cardid' => $cardid,
             'role' => 'pronunciation',
@@ -169,7 +186,8 @@ final class repository_test extends \advanced_testcase {
         $copy = repository_manager::duplicate_set($set->id, 'Greek copy', $adminid, 1200);
         $copycardid = (int) $DB->get_field('adaptivereview_set_cards', 'cardid', ['setid' => $copy->id]);
         $this->assertNotEquals($cardid, $copycardid);
-        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $copycardid]));
+        $this->assertEquals(4, $DB->count_records('adaptivereview_card_media', ['cardid' => $copycardid]));
+        $this->assertSame($sourcejson, $DB->get_field('adaptivereview_cards', 'sourcejson', ['id' => $copycardid]));
 
         $repeat = repository_manager::import_cards($set->id, [[
             'question' => 'μακάριος',
@@ -177,7 +195,7 @@ final class repository_test extends \advanced_testcase {
             'media' => $media,
         ]], $adminid, 1300, $fetcher);
         $this->assertSame(0, $repeat->mediaimported);
-        $this->assertEquals(3, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
+        $this->assertEquals(4, $DB->count_records('adaptivereview_card_media', ['cardid' => $cardid]));
     }
 
     /**

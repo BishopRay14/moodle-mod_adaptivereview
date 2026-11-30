@@ -242,6 +242,12 @@ if (data_submitted() && confirm_sesskey()) {
                 $parsed['errors'][] = ['code' => 'missingvalue', 'row' => $card['row']];
                 continue;
             }
+            $source = $card['source'] ?? [];
+            array_walk_recursive($source, static function (&$value): void {
+                if (is_string($value)) {
+                    $value = clean_param($value, PARAM_CLEANHTML);
+                }
+            });
             $cleanedcards[] = [
                 'row' => $card['row'],
                 'question' => $question,
@@ -259,6 +265,10 @@ if (data_submitted() && confirm_sesskey()) {
                     ];
                 }, $card['media'] ?? []),
                 'sourceformat' => clean_param((string) ($card['sourceformat'] ?? 'standard'), PARAM_ALPHANUMEXT),
+                'sourcejson' => $source ? json_encode(
+                    $source,
+                    JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+                ) : null,
             ];
         }
         if ($parsed['errors']) {

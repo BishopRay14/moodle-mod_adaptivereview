@@ -65,6 +65,12 @@ final class backup_restore_test extends \advanced_testcase {
         $archivedcardid = (int) $cardids[1];
         $DB->set_field('adaptivereview_cards', 'question', 'Backup identity card', ['id' => $reviewcard->id]);
         $reviewcard->question = 'Backup identity card';
+        $sourcejson = json_encode([
+            'format' => 'cerego',
+            'itemtype' => 'vocabulary',
+            'distractors' => [['text' => 'Incorrect', 'side' => 'association', 'sortorder' => 1]],
+        ], JSON_THROW_ON_ERROR);
+        $DB->set_field('adaptivereview_cards', 'sourcejson', $sourcejson, ['id' => $reviewcard->id]);
         $DB->set_field('adaptivereview_cards', 'archived', 1, ['id' => $archivedcardid]);
         card_media_manager::store_audio((int) $reviewcard->id, [
             'role' => 'pronunciation',
@@ -146,6 +152,10 @@ final class backup_restore_test extends \advanced_testcase {
               WHERE sc.setid = :setid AND c.question = :question",
             ['setid' => $restored->setid, 'question' => 'Backup identity card'],
             MUST_EXIST
+        );
+        $this->assertSame(
+            $sourcejson,
+            $DB->get_field('adaptivereview_cards', 'sourcejson', ['id' => $restoredcardid])
         );
         $this->assertTrue($DB->record_exists('adaptivereview_mastery', [
             'userid' => $includedstudent->id,

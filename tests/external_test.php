@@ -160,7 +160,25 @@ final class external_test extends \core_external\tests\externallib_testcase {
      * Test getting cards by box.
      */
     public function test_get_cards_by_box(): void {
+        global $DB;
+
         [$course, $student, $adaptivereview, $card] = $this->create_adaptivereview_activity();
+        $DB->set_field('adaptivereview_cards', 'sourcejson', json_encode([
+            'format' => 'cerego',
+            'itemtype' => 'vocabulary',
+            'rows' => [[
+                'anchor_text' => $card->question,
+                'association_text' => $card->answer,
+                'anchor_question' => 'Spell the term',
+                'association_label' => 'Definition',
+            ]],
+            'distractors' => [[
+                'text' => 'Wrong answer',
+                'side' => 'association',
+                'sortorder' => 1,
+            ]],
+            'correctanswers' => [$card->answer],
+        ], JSON_THROW_ON_ERROR), ['id' => $card->id]);
         card_media_manager::store_audio((int) $card->id, [
             'role' => 'pronunciation',
             'sortorder' => 0,
@@ -185,6 +203,10 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertCount(1, $result[0]['media']);
         $this->assertSame('pronunciation', $result[0]['media'][0]['role']);
         $this->assertStringContainsString('/mod/adaptivereview/media.php', $result[0]['media'][0]['mediaurl']);
+        $this->assertSame('vocabulary', $result[0]['sourceitemtype']);
+        $this->assertSame('multiplechoice', $result[0]['interaction']);
+        $this->assertSame('Spell the term', $result[0]['anchorquestion']);
+        $this->assertSame('Wrong answer', $result[0]['distractors'][0]['text']);
     }
 
     /**

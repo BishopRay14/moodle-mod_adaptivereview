@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-rc6 - 2026-11-29
+
+- Preserve all meaningful Cerego CSV fields, including item types, side-specific questions, labels, transliterations, and every distractor.
+- Copy text and image distractors into Moodle and retain their original Cerego side and order.
+- Present imported distractors as automatic multiple-choice reviews and vocabulary cards without distractors as typed-term reviews.
+- Keep the approved mastery schedule unchanged while recording correct answers as `I Know It` and incorrect answers as `Not Yet`.
+- Preserve imported quiz metadata and distractor media through set duplication and activity backup/restore.
+
 ## 1.0.0-rc5 - 2026-11-29
 
 - Import complete Cerego set exports containing association, passage, question-and-answer, region, sequence, and vocabulary items.

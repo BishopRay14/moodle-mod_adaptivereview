@@ -52,9 +52,10 @@
 
       <div v-if="!flipped" class="flex flex-col items-center justify-between min-h-[360px]">
         <div class="flex-1 flex flex-col items-center justify-center w-full gap-5">
-          <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-slate-800 text-center max-w-xl" v-html="card.question"></h2>
+          <div v-if="card.anchorquestion" class="text-sm font-bold text-indigo-600" v-html="card.anchorquestion"></div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-slate-800 text-center max-w-xl" v-html="displayQuestion"></h2>
           <audio
-            v-if="pronunciation"
+            v-if="pronunciation && interaction !== 'typed'"
             :src="pronunciation.mediaurl"
             controls
             preload="none"
@@ -79,10 +80,52 @@
           </div>
 
           <p class="text-center text-slate-500 font-medium mb-5">
-            Think of your answer before revealing it. Choose an option below.
+            {{ interactionInstructions }}
           </p>
 
-          <div v-if="mode === 'review'" class="grid sm:grid-cols-2 gap-4">
+          <div v-if="mode === 'review' && interaction === 'multiplechoice'" class="grid gap-3">
+            <button
+              v-for="choice in choiceOptions"
+              :key="choice.key"
+              type="button"
+              class="w-full rounded-2xl border border-slate-200 bg-white hover:border-indigo-300 hover:bg-indigo-50 p-4 text-left transition flex items-center gap-4"
+              @click="chooseStructuredAnswer(choice.iscorrect)"
+            >
+              <img
+                v-if="choice.imageurl"
+                :src="choice.imageurl"
+                alt="Answer option"
+                class="w-20 h-20 rounded-lg border border-slate-200 object-contain shrink-0"
+              >
+              <span class="font-bold text-slate-700" v-html="choice.text || 'Image option'"></span>
+            </button>
+          </div>
+
+          <form
+            v-else-if="mode === 'review' && interaction === 'typed'"
+            class="space-y-4"
+            @submit.prevent="submitTypedAnswer"
+          >
+            <label for="adaptivereview-typed-answer" class="sr-only">Type your answer</label>
+            <input
+              id="adaptivereview-typed-answer"
+              v-model="typedInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              class="w-full rounded-2xl border border-slate-300 px-5 py-4 text-xl text-center focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              placeholder="Type your answer"
+            >
+            <button
+              type="submit"
+              :disabled="!typedInput.trim()"
+              class="w-full rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white font-extrabold py-4 transition"
+            >
+              Check Answer
+            </button>
+          </form>
+
+          <div v-else-if="mode === 'review'" class="grid sm:grid-cols-2 gap-4">
             <button
               type="button"
               class="w-full rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white shadow-lg hover:shadow-xl transition-all p-5 text-left flex items-center gap-4"
@@ -148,15 +191,24 @@
             </svg>
           </div>
           <div class="text-lg font-extrabold">
-            You said: {{ selectedResult === 'know' ? 'I Know It' : 'Not Yet' }}
+            {{ resultLabel }}
           </div>
         </div>
 
         <div class="flex-1 flex flex-col justify-center">
           <div
             class="card-rich-answer text-2xl sm:text-3xl font-extrabold text-slate-800 leading-tight mb-6 text-center"
-            v-html="card.answer"
+            v-html="displayAnswer"
           ></div>
+
+          <audio
+            v-if="interaction === 'typed' && pronunciation"
+            :src="pronunciation.mediaurl"
+            controls
+            preload="none"
+            class="w-full max-w-xs mx-auto mb-6"
+            aria-label="Play pronunciation"
+          ></audio>
 
           <img
             v-if="answerImage"
@@ -274,13 +326,38 @@ const emit = defineEmits(['answer', 'continue', 'previous', 'next']);
 
 const flipped = ref(false);
 const selectedResult = ref(null);
+const typedInput = ref('');
+const choiceOptions = ref([]);
+
+const buildChoiceOptions = () => {
+  const answerimage = (props.card?.media ?? []).find((item) => item.role === 'answerimage');
+  const choices = (props.card?.distractors ?? []).map((item, index) => ({
+    ...item,
+    key: `distractor-${item.sortorder ?? index}`,
+    iscorrect: false,
+  }));
+  choices.push({
+    key: 'correct',
+    text: props.card?.answer ?? '',
+    imageurl: answerimage?.mediaurl ?? '',
+    iscorrect: true,
+  });
+  for (let index = choices.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [choices[index], choices[swap]] = [choices[swap], choices[index]];
+  }
+  choiceOptions.value = choices;
+};
 
 watch(
   () => props.card?.id,
   () => {
     flipped.value = false;
     selectedResult.value = null;
-  }
+    typedInput.value = '';
+    buildChoiceOptions();
+  },
+  { immediate: true }
 );
 
 const masteryScore = computed(() => {
@@ -289,6 +366,36 @@ const masteryScore = computed(() => {
 });
 
 const masteryLabel = computed(() => masteryScore.value.toFixed(1));
+
+const interaction = computed(() => {
+  return props.mode === 'review' ? (props.card?.interaction ?? 'recall') : 'recall';
+});
+
+const displayQuestion = computed(() => {
+  return interaction.value === 'typed' && props.card?.typedquestion
+    ? props.card.typedquestion
+    : props.card.question;
+});
+
+const displayAnswer = computed(() => {
+  return interaction.value === 'typed' && props.card?.typedanswer
+    ? props.card.typedanswer
+    : props.card.answer;
+});
+
+const interactionInstructions = computed(() => {
+  if (props.mode !== 'review') return 'Think of your answer before revealing it.';
+  if (interaction.value === 'multiplechoice') return 'Choose the best answer.';
+  if (interaction.value === 'typed') return 'Type the term that matches this definition.';
+  return 'Think of your answer before revealing it. Choose an option below.';
+});
+
+const resultLabel = computed(() => {
+  if (interaction.value === 'recall') {
+    return `You said: ${selectedResult.value === 'know' ? 'I Know It' : 'Not Yet'}`;
+  }
+  return selectedResult.value === 'know' ? 'Correct' : 'Not yet — review the answer';
+});
 
 const pronunciation = computed(() => {
   return (props.card?.media ?? []).find((item) => item.role === 'pronunciation') ?? null;
@@ -327,5 +434,34 @@ const chooseAnswer = (result) => {
     result,
   });
   flipped.value = true;
+};
+
+const chooseStructuredAnswer = (iscorrect) => {
+  chooseAnswer(iscorrect ? 'know' : 'notyet');
+};
+
+const normalizeTypedValue = (value) => {
+  return value
+    .replace(/<[^>]*>/g, '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLocaleLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+const acceptedTypedAnswers = computed(() => {
+  const answer = String(props.card?.typedanswer ?? props.card?.answer ?? '')
+    .replace(/\([^)]*\)/g, '');
+  return answer
+    .split(/[,;/]/)
+    .map(normalizeTypedValue)
+    .filter(Boolean);
+});
+
+const submitTypedAnswer = () => {
+  const submitted = normalizeTypedValue(typedInput.value);
+  chooseStructuredAnswer(acceptedTypedAnswers.value.includes(submitted));
 };
 </script>

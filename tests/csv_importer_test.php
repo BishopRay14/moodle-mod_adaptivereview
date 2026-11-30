@@ -107,6 +107,31 @@ final class csv_importer_test extends \basic_testcase {
     }
 
     /**
+     * Cerego questions, labels, distractors, and distractor images are preserved.
+     */
+    public function test_parse_cerego_preserves_all_quiz_fields(): void {
+        $content = 'item_type,anchor_text,association_text,association_label,anchor_question,' .
+            'association_question,anchor_distractor_1_text,association_distractor_1_text,' .
+            'association_distractor_1_image' . "\n" .
+            'vocabulary,λόγος,word,Definition,Spell the term,Choose the meaning,reason,speech,' .
+            'https://prod.assets.cerego.com/images/speech.jpg' . "\n";
+
+        $parsed = csv_importer::parse($content);
+        $card = $parsed['cards'][0];
+
+        $this->assertEmpty($parsed['errors']);
+        $this->assertSame('vocabulary', $card['source']['itemtype']);
+        $this->assertSame('Definition', $card['source']['rows'][0]['association_label']);
+        $this->assertSame('Spell the term', $card['source']['rows'][0]['anchor_question']);
+        $this->assertSame('Choose the meaning', $card['source']['rows'][0]['association_question']);
+        $this->assertCount(2, $card['source']['distractors']);
+        $this->assertSame('reason', $card['source']['distractors'][0]['text']);
+        $this->assertTrue($card['source']['distractors'][1]['hasimage']);
+        $this->assertSame('distractorimage', $card['media'][0]['role']);
+        $this->assertSame('speech', $card['media'][0]['textcontent']);
+    }
+
+    /**
      * Cerego concepts spanning several rows are converted into usable cards.
      */
     public function test_parse_cerego_groups_sequences_regions_and_multiple_answers(): void {

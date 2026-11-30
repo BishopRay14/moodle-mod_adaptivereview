@@ -250,6 +250,12 @@ class csv_importer {
             }
 
             $media = self::cerego_primary_media($row, $value);
+            $distractors = self::cerego_distractors($row, $value);
+            foreach ($distractors as $distractor) {
+                if ($distractor['imageurl'] !== '' && !self::valid_cerego_media_url($distractor['imageurl'])) {
+                    $errors[] = ['code' => 'invalidceregourl', 'row' => $rownumber];
+                }
+            }
             for ($number = 1; $number <= 2; $number++) {
                 $sentence = $value($row, 'sentence_' . $number . '_text');
                 $translation = $value($row, 'sentence_' . $number . '_translation');
@@ -288,6 +294,12 @@ class csv_importer {
                 'category' => self::cerego_category($type),
                 'media' => $media,
                 'sourceformat' => 'cerego_' . $type,
+                'source' => [
+                    'format' => 'cerego',
+                    'itemtype' => $type,
+                    'rows' => [self::cerego_source_row($row, $columns)],
+                    'distractors' => $distractors,
+                ],
             ];
 
             if (in_array($type, ['question_and_answer', 'sequence', 'region'], true)) {
@@ -297,11 +309,18 @@ class csv_importer {
                     if ($type === 'region') {
                         $groups[$groupkey]['question'] = get_string('ceregoregionquestion', 'mod_adaptivereview');
                     }
+                } else {
+                    $groups[$groupkey]['media'] = array_merge($groups[$groupkey]['media'], $media);
+                    $groups[$groupkey]['source']['rows'][] = self::cerego_source_row($row, $columns);
+                    $groups[$groupkey]['source']['distractors'] = array_merge(
+                        $groups[$groupkey]['source']['distractors'],
+                        $distractors
+                    );
                 }
                 $groups[$groupkey]['answers'][] = $answer;
                 continue;
             }
-            $singles[] = $card;
+            $singles[] = self::finalize_cerego_card($card, [$answer]);
         }
         fclose($handle);
 
@@ -318,7 +337,7 @@ class csv_importer {
                 $group['answer'] = '<' . $tag . '>' . implode('', $items) . '</' . $tag . '>';
             }
             unset($group['type'], $group['answers']);
-            $cards[] = $group;
+            $cards[] = self::finalize_cerego_card($group, $answers);
         }
         usort($cards, static function (array $first, array $second): int {
             return $first['row'] <=> $second['row'];
@@ -359,6 +378,118 @@ class csv_importer {
             ];
         }
         return $media;
+    }
+
+    /**
+     * Collect every text or image distractor from either Cerego side.
+     *
+     * @param array $row CSV row.
+     * @param callable $value Column accessor.
+     * @return array
+     */
+    private static function cerego_distractors(array $row, callable $value): array {
+        $distractors = [];
+        foreach (['anchor', 'association'] as $side) {
+            for ($number = 1; $number <= 5; $number++) {
+                $text = $value($row, $side . '_distractor_' . $number . '_text');
+                $image = $value($row, $side . '_distractor_' . $number . '_image');
+                if ($text === '' && $image === '') {
+                    continue;
+                }
+                $distractors[] = [
+                    'side' => $side,
+                    'sourceindex' => $number,
+                    'text' => $text,
+                    'imageurl' => $image,
+                ];
+            }
+        }
+        return $distractors;
+    }
+
+    /**
+     * Preserve all non-media source values from one Cerego CSV row.
+     *
+     * Signed media URLs are intentionally excluded because their files are
+     * copied into Moodle and the source credentials expire.
+     *
+     * @param array $row CSV row.
+     * @param array $columns Header map.
+     * @return array
+     */
+    private static function cerego_source_row(array $row, array $columns): array {
+        $source = [];
+        foreach ($columns as $name => $index) {
+            if (str_ends_with($name, '_image') || str_ends_with($name, '_sound')) {
+                continue;
+            }
+            $content = trim((string) ($row[$index] ?? ''));
+            if ($content !== '') {
+                $source[$name] = $content;
+            }
+        }
+        return $source;
+    }
+
+    /**
+     * Deduplicate distractors and media after grouped rows are combined.
+     *
+     * @param array $card Parsed card.
+     * @param array $correctanswers Correct source answers.
+     * @return array
+     */
+    private static function finalize_cerego_card(array $card, array $correctanswers): array {
+        $card['source']['correctanswers'] = array_values($correctanswers);
+        $distractors = [];
+        $seen = [];
+        foreach ($card['source']['distractors'] as $distractor) {
+            $textkey = self::comparison_key((string) $distractor['text']);
+            $imagekey = preg_replace('/\?.*$/', '', (string) $distractor['imageurl']);
+            $key = $textkey . "\0" . $imagekey;
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $distractor['sortorder'] = count($distractors) + 1;
+            if ($distractor['imageurl'] !== '') {
+                $card['media'][] = [
+                    'role' => 'distractorimage',
+                    'sortorder' => $distractor['sortorder'],
+                    'url' => $distractor['imageurl'],
+                    'textcontent' => $distractor['text'],
+                    'translation' => '',
+                    'transliteration' => '',
+                ];
+            }
+            $distractor['hasimage'] = $distractor['imageurl'] !== '';
+            unset($distractor['imageurl']);
+            $distractors[] = $distractor;
+        }
+        $card['source']['distractors'] = $distractors;
+
+        $media = [];
+        $seenmedia = [];
+        foreach ($card['media'] as $item) {
+            $key = $item['role'] . "\0" . $item['sortorder'] . "\0" .
+                preg_replace('/\?.*$/', '', (string) $item['url']);
+            if (isset($seenmedia[$key])) {
+                continue;
+            }
+            $seenmedia[$key] = true;
+            $media[] = $item;
+        }
+        $card['media'] = $media;
+        return $card;
+    }
+
+    /**
+     * Normalize source text for correct-answer and distractor comparison.
+     *
+     * @param string $value Source value.
+     * @return string
+     */
+    private static function comparison_key(string $value): string {
+        return \core_text::strtolower(trim(strip_tags($value)));
     }
 
     /**
