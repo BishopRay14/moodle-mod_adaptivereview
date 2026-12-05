@@ -432,5 +432,23 @@ function xmldb_adaptivereview_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026112903, 'adaptivereview');
     }
 
+    if ($oldversion < 2026120400) {
+        $table = new xmldb_table('adaptivereview_cards');
+        $field = new xmldb_field(
+            'quizmode',
+            XMLDB_TYPE_CHAR,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            'optional',
+            'sourcejson'
+        );
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_mod_savepoint(true, 2026120400, 'adaptivereview');
+    }
+
     return true;
 }

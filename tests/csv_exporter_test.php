@@ -37,6 +37,7 @@ final class csv_exporter_test extends \basic_testcase {
                 'answer' => "A teacher,\non two lines",
                 'hint' => 'Notice the comma',
                 'category' => 'Théology',
+                'quizmode' => 'required',
             ],
             (object) [
                 'question' => '<strong>HTML question</strong>',
@@ -46,13 +47,15 @@ final class csv_exporter_test extends \basic_testcase {
             ],
         ]);
 
-        $this->assertStringStartsWith("\xEF\xBB\xBFQuestion,Answer,Hint,Category", $content);
+        $this->assertStringStartsWith("\xEF\xBB\xBFQuestion,Answer,Hint,Category,\"Quiz mode\"", $content);
         $parsed = csv_importer::parse($content);
         $this->assertEmpty($parsed['errors']);
         $this->assertCount(2, $parsed['cards']);
         $this->assertSame('Who said "Grace, grace"?', $parsed['cards'][0]['question']);
         $this->assertSame("A teacher,\non two lines", $parsed['cards'][0]['answer']);
         $this->assertSame('Théology', $parsed['cards'][0]['category']);
+        $this->assertSame('required', $parsed['cards'][0]['quizmode']);
         $this->assertSame('<strong>HTML question</strong>', $parsed['cards'][1]['question']);
+        $this->assertSame('optional', $parsed['cards'][1]['quizmode']);
     }
 }

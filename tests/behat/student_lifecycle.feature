@@ -37,7 +37,8 @@ Feature: Repository-backed Adaptive Review lifecycle
   Scenario: A repository author can cancel a card edit without losing the selected set
     Given I am on the "Source Set" "adaptivereview activity" page logged in as admin
     When I follow "Adaptive Review Repository"
-    And I set the field "question" to "Cancel-link regression card"
+    Then I should see "Quiz requirement"
+    When I set the field "question" to "Cancel-link regression card"
     And I set the field "answer" to "Regression answer"
     And I press "Save Card"
     And I click on "Edit" "link"
@@ -55,7 +56,7 @@ Feature: Repository-backed Adaptive Review lifecycle
     And I should see "CSV QA Question One"
     And I should see "CSV QA Answer Two"
     When I press "Import these cards"
-    Then I should see "CSV import complete: 2 created, 0 reused, 0 duplicates skipped."
+    Then I should see "CSV import complete: 2 created, 0 reused, 0 duplicates skipped, and 0 media files saved."
     And I should see "CSV QA Question One"
     And I should see "CSV QA Question Two"
     And I should see "Export set as CSV"
@@ -64,6 +65,7 @@ Feature: Repository-backed Adaptive Review lifecycle
     Given I am on the "Source Set" "adaptivereview activity" page logged in as student1
     And I should see "Set Mastery"
     And I should see "Progress Toward Goal"
+    And I should see "Optional quizzes"
     And I wait until ".rc-box[role='button'][aria-label^='New:']" "css_element" exists
     When I click on ".rc-box[role='button'][aria-label^='New:']" "css_element"
     And I wait until "I Know It" "button" exists

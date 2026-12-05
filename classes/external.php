@@ -337,6 +337,7 @@ class external extends external_api {
                 'media' => $media,
                 'sourceitemtype' => $itemtype,
                 'interaction' => $interaction,
+                'quizmode' => (string) ($card->quizmode ?? 'optional'),
                 'anchorquestion' => (string) ($sourcerow['anchor_question'] ?? ''),
                 'associationquestion' => (string) ($sourcerow['association_question'] ?? ''),
                 'associationlabel' => (string) ($sourcerow['association_label'] ?? ''),
@@ -377,6 +378,7 @@ class external extends external_api {
                 'category' => new external_value(PARAM_TEXT, 'Optional category', VALUE_OPTIONAL),
                 'sourceitemtype' => new external_value(PARAM_ALPHANUMEXT, 'Imported source item type'),
                 'interaction' => new external_value(PARAM_ALPHA, 'Learner interaction type'),
+                'quizmode' => new external_value(PARAM_ALPHA, 'Required, optional, or disabled quiz policy'),
                 'anchorquestion' => new external_value(PARAM_RAW, 'Optional source anchor question'),
                 'associationquestion' => new external_value(PARAM_RAW, 'Optional source association question'),
                 'associationlabel' => new external_value(PARAM_TEXT, 'Optional source association label'),
@@ -658,6 +660,62 @@ class external extends external_api {
         return new external_single_structure([
             'success' => new external_value(PARAM_BOOL, 'Success indicator'),
             'reset_count' => new external_value(PARAM_INT, 'Number of cards reset'),
+        ]);
+    }
+
+    /**
+     * Describe parameters for saving the learner's optional-quiz preference.
+     *
+     * @return external_function_parameters
+     */
+    public static function set_optional_quizzes_parameters() {
+        return new external_function_parameters([
+            'instanceid' => new external_value(PARAM_INT, 'The Adaptive Review instance ID'),
+            'enabled' => new external_value(PARAM_BOOL, 'Whether optional quizzes are enabled'),
+        ]);
+    }
+
+    /**
+     * Save the current learner's optional-quiz preference.
+     *
+     * @param int $instanceid Activity instance ID used for access validation.
+     * @param bool $enabled Whether optional quizzes are enabled.
+     * @return array Saved preference.
+     */
+    public static function set_optional_quizzes($instanceid, $enabled) {
+        global $DB, $USER;
+
+        $params = self::validate_parameters(self::set_optional_quizzes_parameters(), [
+            'instanceid' => $instanceid,
+            'enabled' => $enabled,
+        ]);
+        $adaptivereview = $DB->get_record('adaptivereview', ['id' => $params['instanceid']], '*', MUST_EXIST);
+        $cm = get_coursemodule_from_instance('adaptivereview', $adaptivereview->id, $adaptivereview->course, false, MUST_EXIST);
+        $context = \context_module::instance($cm->id);
+        self::validate_context($context);
+        require_capability('mod/adaptivereview:view', $context);
+
+        set_user_preference(
+            'mod_adaptivereview_optional_quizzes',
+            $params['enabled'] ? 1 : 0,
+            $USER->id
+        );
+
+        return [
+            'success' => true,
+            'enabled' => (bool) $params['enabled'],
+        ];
+    }
+
+    /**
+     * Describe the saved optional-quiz preference.
+     *
+     * @return external_single_structure
+     */
+    public static function set_optional_quizzes_returns() {
+        return new external_single_structure([
+            'success' => new external_value(PARAM_BOOL, 'Success indicator'),
+            'enabled' => new external_value(PARAM_BOOL, 'Saved optional-quiz preference'),
         ]);
     }
 }

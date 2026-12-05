@@ -80,4 +80,12 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
     ],
+    'mod_adaptivereview_set_optional_quizzes' => [
+        'classname' => 'mod_adaptivereview\external',
+        'methodname' => 'set_optional_quizzes',
+        'classpath' => 'mod/adaptivereview/classes/external.php',
+        'description' => 'Save the current learner optional-quiz preference',
+        'type' => 'write',
+        'ajax' => true,
+    ],
 ];

@@ -9,6 +9,14 @@
       </div>
 
       <div class="rc-header-actions">
+        <label class="rc-btn rc-btn--ghost rc-btn--sm" :title="getString('optionalquizzesdesc')">
+          <input
+            type="checkbox"
+            :checked="optionalQuizzes"
+            @change="$emit('update:optional-quizzes', $event.target.checked)"
+          >
+          {{ getString('optionalquizzes') }}
+        </label>
         <button @click="showInfo = true" class="rc-btn rc-btn--ghost rc-btn--sm" :aria-label="getString('howitworks')">
           <svg aria-hidden="true" class="rc-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -177,11 +185,15 @@
 import { onMounted, ref, computed } from 'vue';
 import { getStudentSummary, resetProgress } from '../api';
 
-const emit = defineEmits(['start-session']);
+const emit = defineEmits(['start-session', 'update:optional-quizzes']);
 const props = defineProps({
     masteryGoal: {
         type: Number,
         default: 4.0,
+    },
+    optionalQuizzes: {
+        type: Boolean,
+        default: true,
     },
 });
 const counts = ref({});
@@ -225,6 +237,8 @@ const loadSummary = async () => {
 };
 
 const FALLBACKS = {
+    optionalquizzes: 'Optional quizzes',
+    optionalquizzesdesc: 'Turn optional quizzes on or off. Required quizzes remain enabled.',
     // Header
     dashboardtitle: 'Today\'s Review',
     dashboardsbtitle: 'Select a category',

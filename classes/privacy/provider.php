@@ -37,7 +37,11 @@ defined('MOODLE_INTERNAL') || die();
 /**
  * Implements metadata, export, and deletion for Adaptive Review user data.
  */
-class provider implements core_userlist_provider, metadata_provider, plugin_provider {
+class provider implements
+        core_userlist_provider,
+        metadata_provider,
+        plugin_provider,
+        \core_privacy\local\request\user_preference_provider {
     /**
      * Describe personal data stored by the plugin.
      *
@@ -45,6 +49,10 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
      * @return collection Updated metadata collection.
      */
     public static function get_metadata(collection $collection): collection {
+        $collection->add_user_preference(
+            'mod_adaptivereview_optional_quizzes',
+            'privacy:metadata:optionalquizzes'
+        );
         $collection->add_database_table(
             'adaptivereview_cards',
             [
@@ -113,6 +121,23 @@ class provider implements core_userlist_provider, metadata_provider, plugin_prov
             'privacy:metadata:adaptivereview_attempts'
         );
         return $collection;
+    }
+
+    /**
+     * Export the learner's optional-quiz preference.
+     *
+     * @param int $userid User ID.
+     */
+    public static function export_user_preferences(int $userid) {
+        $preference = get_user_preferences('mod_adaptivereview_optional_quizzes', null, $userid);
+        if ($preference !== null) {
+            \core_privacy\local\request\writer::export_user_preference(
+                'mod_adaptivereview',
+                'mod_adaptivereview_optional_quizzes',
+                $preference,
+                get_string('privacy:metadata:optionalquizzes', 'mod_adaptivereview')
+            );
+        }
     }
 
     /**

@@ -312,6 +312,10 @@ const props = defineProps({
     type: Number,
     default: 4.0,
   },
+  optionalQuizzes: {
+    type: Boolean,
+    default: true,
+  },
   hasPrevious: {
     type: Boolean,
     default: false,
@@ -373,6 +377,17 @@ const masteryLabel = computed(() => masteryScore.value.toFixed(1));
 
 const interaction = computed(() => {
   return props.mode === 'review' ? (props.card?.interaction ?? 'recall') : 'recall';
+});
+
+const quizAvailable = computed(() => {
+  if (!['multiplechoice', 'typed'].includes(interaction.value)) {
+    return false;
+  }
+  const mode = props.card?.quizmode ?? 'optional';
+  if (mode === 'disabled') {
+    return false;
+  }
+  return mode === 'required' || props.optionalQuizzes;
 });
 
 const displayQuestion = computed(() => {
@@ -448,7 +463,7 @@ const chooseAnswer = (result) => {
 };
 
 const beginKnownFlow = () => {
-  if (interaction.value === 'multiplechoice' || interaction.value === 'typed') {
+  if (quizAvailable.value) {
     quizActive.value = true;
     return;
   }

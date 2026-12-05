@@ -36,7 +36,7 @@ class csv_importer {
      * Parse a CSV document.
      *
      * Header names are case-insensitive. Question and Answer are required;
-     * Hint and Category are optional. Comma, semicolon, and tab delimiters
+     * Hint, Category, and Quiz mode are optional. Comma, semicolon, and tab delimiters
      * are supported.
      *
      * @param string $content Raw CSV file content.
@@ -75,7 +75,8 @@ class csv_importer {
         $columns = [];
         foreach ($headers as $index => $header) {
             $name = strtolower(trim((string) $header));
-            if (in_array($name, ['question', 'answer', 'hint', 'category'], true) && !isset($columns[$name])) {
+            if (in_array($name, ['question', 'answer', 'hint', 'category', 'quiz mode', 'quizmode'], true)
+                    && !isset($columns[$name])) {
                 $columns[$name] = $index;
             }
         }
@@ -112,12 +113,18 @@ class csv_importer {
                 $errors[] = ['code' => 'missingvalue', 'row' => $rownumber];
                 continue;
             }
+            $quizcolumn = $columns['quiz mode'] ?? $columns['quizmode'] ?? null;
+            $quizmode = $quizcolumn === null ? 'optional' : strtolower(trim((string) ($row[$quizcolumn] ?? '')));
+            if (!in_array($quizmode, ['required', 'optional', 'disabled'], true)) {
+                $quizmode = 'optional';
+            }
             $cards[] = [
                 'row' => $rownumber,
                 'question' => $question,
                 'answer' => $answer,
                 'hint' => isset($columns['hint']) ? trim((string) ($row[$columns['hint']] ?? '')) : '',
                 'category' => isset($columns['category']) ? trim((string) ($row[$columns['category']] ?? '')) : '',
+                'quizmode' => $quizmode,
             ];
         }
         fclose($handle);

@@ -11,6 +11,7 @@ if (rootElement) {
     initApi(config)
     createApp(App, {
         masteryGoal: Number(config.masterygoal ?? 4.0),
+        optionalQuizzes: Boolean(config.optionalquizzes ?? true),
     }).mount('#v-app-mod-adaptivereview')
 } else {
     console.error("Mount point #v-app-mod-adaptivereview not found.")

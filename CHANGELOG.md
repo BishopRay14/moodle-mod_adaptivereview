@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc8 - 2026-12-04
+
+- Let instructors set each card's available quiz to Required, Optional, or Disabled.
+- Let learners turn optional quizzes off while preserving instructor-required quizzes.
+- Preserve quiz policy through CSV import/export, set duplication, and existing-card upgrades.
+
 ## 1.0.0-rc7 - 2026-11-29
 
 - Keep every card as a normal self-review first, then present an imported quiz only after the learner selects `I Know It`.

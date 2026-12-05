@@ -60,6 +60,7 @@ $vuestrings = [
     'feedback_grand_title', 'feedback_grand_desc', 'feedback_perfect_title', 'feedback_perfect_desc',
     'feedback_good_title', 'feedback_good_desc', 'feedback_okay_title', 'feedback_okay_desc',
     'feedback_learn_title', 'feedback_learn_desc',
+    'optionalquizzes', 'optionalquizzesdesc',
 ];
 $PAGE->requires->strings_for_js($vuestrings, 'mod_adaptivereview');
 
@@ -93,6 +94,7 @@ $appdata = [
     'instanceid' => (int)$adaptivereview->id,
     'cmid'       => (int)$cm->id,
     'masterygoal' => (float)$adaptivereview->masterygoal,
+    'optionalquizzes' => (bool) get_user_preferences('mod_adaptivereview_optional_quizzes', 1),
 ];
 
 // Mount point for Vue

@@ -205,6 +205,7 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertStringContainsString('/mod/adaptivereview/media.php', $result[0]['media'][0]['mediaurl']);
         $this->assertSame('vocabulary', $result[0]['sourceitemtype']);
         $this->assertSame('multiplechoice', $result[0]['interaction']);
+        $this->assertSame('optional', $result[0]['quizmode']);
         $this->assertSame('Spell the term', $result[0]['anchorquestion']);
         $this->assertSame('Wrong answer', $result[0]['distractors'][0]['text']);
 
@@ -224,6 +225,26 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertSame('recall', $result[0]['interaction']);
         $this->assertSame('', $result[0]['typedquestion']);
         $this->assertSame('', $result[0]['typedanswer']);
+
+        $DB->set_field('adaptivereview_cards', 'quizmode', 'disabled', ['id' => $card->id]);
+        $result = external::get_cards_by_box($adaptivereview->id, 1);
+        $result = external_api::clean_returnvalue(external::get_cards_by_box_returns(), $result);
+        $this->assertSame('disabled', $result[0]['quizmode']);
+    }
+
+    /**
+     * Learners can persist their optional-quiz preference.
+     */
+    public function test_set_optional_quizzes(): void {
+        [$course, $student, $adaptivereview] = $this->create_adaptivereview_activity();
+        $this->setUser($student);
+
+        $result = external::set_optional_quizzes($adaptivereview->id, false);
+        $result = external_api::clean_returnvalue(external::set_optional_quizzes_returns(), $result);
+
+        $this->assertTrue($result['success']);
+        $this->assertFalse($result['enabled']);
+        $this->assertEquals(0, get_user_preferences('mod_adaptivereview_optional_quizzes', 1, $student->id));
     }
 
     /**

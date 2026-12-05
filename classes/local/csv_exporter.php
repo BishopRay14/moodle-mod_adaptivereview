@@ -42,7 +42,7 @@ class csv_exporter {
         }
 
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['Question', 'Answer', 'Hint', 'Category'], ',', '"', '');
+        fputcsv($handle, ['Question', 'Answer', 'Hint', 'Category', 'Quiz mode'], ',', '"', '');
         foreach ($cards as $card) {
             $card = (object) $card;
             fputcsv($handle, [
@@ -50,6 +50,7 @@ class csv_exporter {
                 (string) ($card->answer ?? ''),
                 (string) ($card->hint ?? ''),
                 (string) ($card->category ?? ''),
+                (string) ($card->quizmode ?? 'optional'),
             ], ',', '"', '');
         }
         rewind($handle);

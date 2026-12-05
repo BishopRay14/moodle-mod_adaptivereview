@@ -3,7 +3,9 @@
     <Dashboard
       v-if="!sessionActive && !allCardsMode && !recentChoiceMode"
       :mastery-goal="masteryGoal"
+      :optional-quizzes="optionalQuizzesEnabled"
       @start-session="handleStartSession"
+      @update:optional-quizzes="updateOptionalQuizzes"
     />
 
     <div v-else-if="recentChoiceMode" class="max-w-2xl mx-auto">
@@ -151,6 +153,7 @@
             :current-index="currentCardIndex"
             :total-cards="sessionCards.length"
             :mastery-goal="masteryGoal"
+            :optional-quizzes="optionalQuizzesEnabled"
             :has-previous="reviewMode === 'browse' && currentCardIndex > 0"
             :has-next="reviewMode === 'browse' && currentCardIndex < sessionCards.length - 1"
             @answer="handleAnswer"
@@ -187,12 +190,17 @@ import {
     getStudentSummary,
     startReviewSession,
     submitAnswer,
+    setOptionalQuizzes,
 } from './api';
 
 const props = defineProps({
     masteryGoal: {
         type: Number,
         default: 4.0,
+    },
+    optionalQuizzes: {
+        type: Boolean,
+        default: true,
     },
 });
 
@@ -225,6 +233,7 @@ const getString = (key) => {
 };
 
 const masteryGoal = ref(props.masteryGoal);
+const optionalQuizzesEnabled = ref(props.optionalQuizzes);
 const sessionActive = ref(false);
 const sessionFinished = ref(false);
 const allCardsMode = ref(false);
@@ -248,6 +257,18 @@ const studentSummary = ref({
 });
 
 const currentCard = computed(() => sessionCards.value[currentCardIndex.value]);
+
+const updateOptionalQuizzes = async (enabled) => {
+    const previous = optionalQuizzesEnabled.value;
+    optionalQuizzesEnabled.value = enabled;
+    try {
+        await setOptionalQuizzes(enabled);
+    } catch (error) {
+        optionalQuizzesEnabled.value = previous;
+        console.error('Failed to save optional quiz preference', error);
+        alert(getString('error_saving_answer'));
+    }
+};
 
 const progressPercentage = computed(() => {
     if (sessionCards.value.length === 0) return 100;

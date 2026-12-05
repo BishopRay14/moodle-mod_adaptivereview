@@ -30,8 +30,8 @@ final class csv_importer_test extends \basic_testcase {
      * Standard UTF-8 CSV rows and optional fields are parsed for preview.
      */
     public function test_parse_standard_csv(): void {
-        $content = "\xEF\xBB\xBFQuestion,Answer,Hint,Category\n" .
-            '"What is grace?","Unmerited favor","Think gift","Theology"' . "\n" .
+        $content = "\xEF\xBB\xBFQuestion,Answer,Hint,Category,Quiz mode\n" .
+            '"What is grace?","Unmerited favor","Think gift","Theology","disabled"' . "\n" .
             '"Who wrote Romans?","Paul",,"Bible"' . "\n";
 
         $parsed = csv_importer::parse($content);
@@ -42,7 +42,9 @@ final class csv_importer_test extends \basic_testcase {
         $this->assertSame('What is grace?', $parsed['cards'][0]['question']);
         $this->assertSame('Unmerited favor', $parsed['cards'][0]['answer']);
         $this->assertSame('Think gift', $parsed['cards'][0]['hint']);
+        $this->assertSame('disabled', $parsed['cards'][0]['quizmode']);
         $this->assertSame('Bible', $parsed['cards'][1]['category']);
+        $this->assertSame('optional', $parsed['cards'][1]['quizmode']);
     }
 
     /**

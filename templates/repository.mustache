@@ -151,6 +151,15 @@
                             <label>{{#str}}category, mod_adaptivereview{{/str}}</label>
                             <input class="form-control" type="text" name="category" value="{{#editcard}}{{category}}{{/editcard}}">
                         </div>
+                        <div class="form-group">
+                            <label for="adaptivereview-quizmode-{{id}}">{{#str}}quizmode, mod_adaptivereview{{/str}}</label>
+                            <select class="form-control" id="adaptivereview-quizmode-{{id}}" name="quizmode">
+                                <option value="optional" {{#editcard}}{{#quizoptional}}selected{{/quizoptional}}{{/editcard}}>{{#str}}quizmodeoptional, mod_adaptivereview{{/str}}</option>
+                                <option value="required" {{#editcard}}{{#quizrequired}}selected{{/quizrequired}}{{/editcard}}>{{#str}}quizmoderequired, mod_adaptivereview{{/str}}</option>
+                                <option value="disabled" {{#editcard}}{{#quizdisabled}}selected{{/quizdisabled}}{{/editcard}}>{{#str}}quizmodedisabled, mod_adaptivereview{{/str}}</option>
+                            </select>
+                            <small class="form-text text-muted">{{#str}}quizmodehelp, mod_adaptivereview{{/str}}</small>
+                        </div>
                         <button class="btn btn-primary" type="submit">{{#editcard}}{{#str}}savechanges{{/str}}{{/editcard}}{{^editcard}}{{#str}}addcard, mod_adaptivereview{{/str}}{{/editcard}}</button>
                         {{#editcard}}<a class="btn btn-secondary" href="{{cancelurl}}">{{#str}}cancel{{/str}}</a>{{/editcard}}
                     </form>

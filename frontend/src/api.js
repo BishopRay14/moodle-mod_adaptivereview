@@ -85,3 +85,10 @@ export const resetProgress = () => {
         instanceid: config.instanceid
     });
 };
+
+export const setOptionalQuizzes = (enabled) => {
+    return moodleCall('mod_adaptivereview_set_optional_quizzes', {
+        instanceid: config.instanceid,
+        enabled,
+    });
+};

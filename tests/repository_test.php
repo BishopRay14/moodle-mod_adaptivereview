@@ -95,6 +95,7 @@ final class repository_test extends \advanced_testcase {
         );
         $this->assertSame('New hint', $created->hint);
         $this->assertSame('New category', $created->category);
+        $this->assertSame('optional', $created->quizmode);
     }
 
     /**
@@ -225,8 +226,22 @@ final class repository_test extends \advanced_testcase {
             '',
             'History',
             $adminid,
-            1002
+            1002,
+            null,
+            'required'
         );
+
+        repository_manager::update_card(
+            (int) $first->id,
+            (string) $first->question,
+            (string) $first->answer,
+            '',
+            'History',
+            $adminid,
+            1003,
+            'disabled'
+        );
+        $this->assertSame('disabled', $DB->get_field('adaptivereview_cards', 'quizmode', ['id' => $first->id]));
 
         repository_manager::move_card($set->id, $second->id, -1);
         $orderedids = $DB->get_fieldset_select(
@@ -243,6 +258,15 @@ final class repository_test extends \advanced_testcase {
         $copyids = $DB->get_fieldset_select('adaptivereview_set_cards', 'cardid', 'setid = ?', [$copy->id]);
         $this->assertCount(2, $copyids);
         $this->assertEmpty(array_intersect($sourceids, $copyids));
+        $copiedrequired = $DB->get_record_sql(
+            'SELECT c.*
+               FROM {adaptivereview_cards} c
+               JOIN {adaptivereview_set_cards} sc ON sc.cardid = c.id
+              WHERE sc.setid = :setid AND c.question = :question',
+            ['setid' => $copy->id, 'question' => 'When was Nicaea?'],
+            MUST_EXIST
+        );
+        $this->assertSame('required', $copiedrequired->quizmode);
 
         repository_manager::remove_card_from_set($set->id, $first->id);
         $this->assertFalse($DB->record_exists('adaptivereview_set_cards', [

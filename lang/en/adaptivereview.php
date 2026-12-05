@@ -363,6 +363,14 @@ $string['systemtitle'] = 'Build Long-Term Mastery';
 $string['systemintro'] = 'Adaptive Review builds long-term retention through successful retrieval over increasing periods of time. Every card continues returning for review, even after reaching the activity goal.';
 
 $string['known_btn'] = 'I Know It';
+$string['quizmode'] = 'Quiz requirement';
+$string['quizmodeoptional'] = 'Optional — student may turn quizzes off';
+$string['quizmoderequired'] = 'Required — always quiz when available';
+$string['quizmodedisabled'] = 'Disabled — use the card only';
+$string['quizmodehelp'] = 'This applies when the card contains distractors or an imported spelling assessment.';
+$string['optionalquizzes'] = 'Optional quizzes';
+$string['optionalquizzesdesc'] = 'Use multiple-choice or spelling checks when the instructor has made them optional.';
+$string['privacy:metadata:optionalquizzes'] = 'Whether the learner has chosen to use optional card quizzes.';
 $string['known_desc'] = 'Successful retrieval increases mastery based on the time elapsed.';
 $string['notyet_btn'] = 'Not Yet';
 $string['notyet_desc'] = 'Your mastery is preserved and a shorter recovery review is scheduled.';

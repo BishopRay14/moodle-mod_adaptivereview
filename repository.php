@@ -78,7 +78,7 @@ if ($action === 'exportcsv' && $setid > 0) {
     require_sesskey();
     $exportset = $DB->get_record('adaptivereview_sets', ['id' => $setid], 'id, name', MUST_EXIST);
     $exportcards = $DB->get_records_sql(
-        "SELECT c.question, c.answer, c.hint, c.category
+        "SELECT c.question, c.answer, c.hint, c.category, c.quizmode
            FROM {adaptivereview_set_cards} sc
            JOIN {adaptivereview_cards} c ON c.id = sc.cardid
           WHERE sc.setid = :setid
@@ -183,7 +183,10 @@ if (data_submitted() && confirm_sesskey()) {
             required_param('answer', PARAM_CLEANHTML),
             optional_param('hint', '', PARAM_CLEANHTML),
             optional_param('category', '', PARAM_TEXT),
-            (int) $USER->id
+            (int) $USER->id,
+            null,
+            null,
+            optional_param('quizmode', 'optional', PARAM_ALPHA)
         );
         redirect($returnurl($setid), get_string('cardadded', 'mod_adaptivereview'));
     }
@@ -254,6 +257,9 @@ if (data_submitted() && confirm_sesskey()) {
                 'answer' => $answer,
                 'hint' => clean_param($card['hint'], PARAM_CLEANHTML),
                 'category' => clean_param($card['category'], PARAM_TEXT),
+                'quizmode' => in_array(($card['quizmode'] ?? 'optional'), ['required', 'optional', 'disabled'], true)
+                    ? $card['quizmode']
+                    : 'optional',
                 'media' => array_map(static function (array $media): array {
                     return [
                         'role' => clean_param((string) ($media['role'] ?? ''), PARAM_ALPHA),
@@ -348,7 +354,9 @@ if (data_submitted() && confirm_sesskey()) {
             required_param('answer', PARAM_CLEANHTML),
             optional_param('hint', '', PARAM_CLEANHTML),
             optional_param('category', '', PARAM_TEXT),
-            (int) $USER->id
+            (int) $USER->id,
+            null,
+            optional_param('quizmode', 'optional', PARAM_ALPHA)
         );
         redirect($returnurl($setid), get_string('cardupdated', 'mod_adaptivereview'));
     }
@@ -432,6 +440,7 @@ if ($selectedset) {
             'question' => format_text($resolvedemocontent($card->question)),
             'answer' => format_text($resolvedemocontent($card->answer)),
             'category' => s($card->category ?? ''),
+            'quizmode' => (string) ($card->quizmode ?? 'optional'),
             'archived' => !empty($card->archived),
             'setcount' => $DB->count_records('adaptivereview_set_cards', ['cardid' => $card->id]),
             'canmoveup' => $index > 0,
@@ -503,6 +512,9 @@ $templatedata = [
         'answer' => $editcard->answer,
         'hint' => $editcard->hint ?? '',
         'category' => $editcard->category ?? '',
+        'quizrequired' => ($editcard->quizmode ?? 'optional') === 'required',
+        'quizoptional' => ($editcard->quizmode ?? 'optional') === 'optional',
+        'quizdisabled' => ($editcard->quizmode ?? 'optional') === 'disabled',
         'setcount' => $editcard->setcount,
         'cancelurl' => $returnurl((int) $selectedset->id)->out(false),
     ] : false,

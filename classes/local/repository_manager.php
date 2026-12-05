@@ -141,7 +141,8 @@ class repository_manager {
                 (string) ($card->category ?? ''),
                 $userid,
                 $now,
-                $card->sourcejson ?? null
+                $card->sourcejson ?? null,
+                (string) ($card->quizmode ?? 'optional')
             );
             card_media_manager::clone_card_media((int) $card->id, (int) $newcard->id, $now);
         }
@@ -200,6 +201,7 @@ class repository_manager {
      * @param int $userid Author ID.
      * @param int|null $now Testable timestamp.
      * @param string|null $sourcejson Imported source metadata.
+     * @param string $quizmode Whether a structured quiz is required, optional, or disabled.
      * @return stdClass
      */
     public static function create_card(
@@ -210,7 +212,8 @@ class repository_manager {
         string $category,
         int $userid,
         ?int $now = null,
-        ?string $sourcejson = null
+        ?string $sourcejson = null,
+        string $quizmode = 'optional'
     ): \stdClass {
         global $DB;
 
@@ -227,6 +230,7 @@ class repository_manager {
             'hint' => $hint,
             'category' => $category === '' ? null : $category,
             'sourcejson' => $sourcejson,
+            'quizmode' => self::normalize_quiz_mode($quizmode),
             'archived' => 0,
             'createdby' => $userid,
             'modifiedby' => $userid,
@@ -339,7 +343,8 @@ class repository_manager {
                 (string) ($card['category'] ?? ''),
                 $userid,
                 $now,
-                $card['sourcejson'] ?? null
+                $card['sourcejson'] ?? null,
+                (string) ($card['quizmode'] ?? 'optional')
             );
             if (!empty($card['media'])) {
                 $result->mediaimported += card_media_manager::import_remote_media(
@@ -366,6 +371,7 @@ class repository_manager {
      * @param string $category Optional category.
      * @param int $userid Modifier ID.
      * @param int|null $now Testable timestamp.
+     * @param string $quizmode Whether a structured quiz is required, optional, or disabled.
      */
     public static function update_card(
         int $cardid,
@@ -374,7 +380,8 @@ class repository_manager {
         string $hint,
         string $category,
         int $userid,
-        ?int $now = null
+        ?int $now = null,
+        string $quizmode = 'optional'
     ): void {
         global $DB;
 
@@ -390,9 +397,24 @@ class repository_manager {
             'answer' => $answer,
             'hint' => $hint,
             'category' => $category === '' ? null : $category,
+            'quizmode' => self::normalize_quiz_mode($quizmode),
             'modifiedby' => $userid,
             'timemodified' => $now ?? time(),
         ]);
+    }
+
+    /**
+     * Validate the per-card quiz policy.
+     *
+     * @param string $quizmode Submitted quiz policy.
+     * @return string Normalized policy.
+     */
+    private static function normalize_quiz_mode(string $quizmode): string {
+        $quizmode = strtolower(trim($quizmode));
+        if (!in_array($quizmode, ['required', 'optional', 'disabled'], true)) {
+            throw new \invalid_parameter_exception('Invalid card quiz mode.');
+        }
+        return $quizmode;
     }
 
     /**
