@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc9 - 2026-12-11
+
+- Let learners disable every available quiz, including imported spelling checks.
+- Let instructors enable or disable the quiz on each card without forcing it on learners.
+- Report Progress Toward Goal as a percentage grade in the Moodle gradebook.
+
 ## 1.0.0-rc8 - 2026-12-04
 
 - Let instructors set each card's available quiz to Required, Optional, or Disabled.

@@ -201,7 +201,7 @@ class repository_manager {
      * @param int $userid Author ID.
      * @param int|null $now Testable timestamp.
      * @param string|null $sourcejson Imported source metadata.
-     * @param string $quizmode Whether a structured quiz is required, optional, or disabled.
+     * @param string $quizmode Whether a structured quiz is available or disabled.
      * @return stdClass
      */
     public static function create_card(
@@ -371,7 +371,7 @@ class repository_manager {
      * @param string $category Optional category.
      * @param int $userid Modifier ID.
      * @param int|null $now Testable timestamp.
-     * @param string $quizmode Whether a structured quiz is required, optional, or disabled.
+     * @param string $quizmode Whether a structured quiz is available or disabled.
      */
     public static function update_card(
         int $cardid,
@@ -411,7 +411,10 @@ class repository_manager {
      */
     private static function normalize_quiz_mode(string $quizmode): string {
         $quizmode = strtolower(trim($quizmode));
-        if (!in_array($quizmode, ['required', 'optional', 'disabled'], true)) {
+        if ($quizmode === 'required') {
+            $quizmode = 'optional';
+        }
+        if (!in_array($quizmode, ['optional', 'disabled'], true)) {
             throw new \invalid_parameter_exception('Invalid card quiz mode.');
         }
         return $quizmode;

@@ -32,7 +32,7 @@ final class csv_importer_test extends \basic_testcase {
     public function test_parse_standard_csv(): void {
         $content = "\xEF\xBB\xBFQuestion,Answer,Hint,Category,Quiz mode\n" .
             '"What is grace?","Unmerited favor","Think gift","Theology","disabled"' . "\n" .
-            '"Who wrote Romans?","Paul",,"Bible"' . "\n";
+            '"Who wrote Romans?","Paul",,"Bible","required"' . "\n";
 
         $parsed = csv_importer::parse($content);
 
@@ -44,6 +44,7 @@ final class csv_importer_test extends \basic_testcase {
         $this->assertSame('Think gift', $parsed['cards'][0]['hint']);
         $this->assertSame('disabled', $parsed['cards'][0]['quizmode']);
         $this->assertSame('Bible', $parsed['cards'][1]['category']);
+        // Imports created during rc8 are safely converted to learner-optional quizzes.
         $this->assertSame('optional', $parsed['cards'][1]['quizmode']);
     }
 

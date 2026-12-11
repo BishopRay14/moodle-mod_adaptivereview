@@ -15,6 +15,7 @@ Current prototype includes:
 - Lifelong student-card mastery shared across course activities
 - Activity-specific Set Mastery goals
 - Set Mastery progress dashboard
+- Moodle gradebook percentage matching Progress Toward Goal
 - Instructor-defined mastery goals
 - Searchable All Cards library
 - Retrieval-first review workflow
@@ -23,6 +24,7 @@ Current prototype includes:
 - Responsive user interface
 - Repository CSV card import with validation and confirmation preview
 - Repository CSV export for portable set backups and round-trip editing
+- Instructor per-card quiz availability and a learner card-only preference
 
 Administrator installation, repository permissions, privacy behavior, and
 backup policy are documented in
@@ -37,7 +39,6 @@ Post-MVP enhancements include:
 - Personalized interval adjustment
 - Competency and learning-outcome mapping
 - Program-level mastery analytics
-- Moodle gradebook integration based on instructor Goals
 
 ## Technology
 

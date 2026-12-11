@@ -238,7 +238,7 @@ const loadSummary = async () => {
 
 const FALLBACKS = {
     optionalquizzes: 'Optional quizzes',
-    optionalquizzesdesc: 'Turn optional quizzes on or off. Required quizzes remain enabled.',
+    optionalquizzesdesc: 'Use available multiple-choice or spelling checks. Turn this off to use cards only.',
     // Header
     dashboardtitle: 'Today\'s Review',
     dashboardsbtitle: 'Select a category',

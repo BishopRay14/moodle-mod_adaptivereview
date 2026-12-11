@@ -88,6 +88,8 @@ function adaptivereview_add_instance($adaptivereview) {
     }
 
     $transaction->allow_commit();
+    $adaptivereview->id = $id;
+    \mod_adaptivereview\local\grade_manager::update_grade_item($adaptivereview);
     return $id;
 }
 
@@ -107,7 +109,15 @@ function adaptivereview_update_instance($adaptivereview) {
     }
     $adaptivereview->timemodified = time();
     $adaptivereview->id = $adaptivereview->instance;
-    return $DB->update_record('adaptivereview', $adaptivereview);
+    $updated = $DB->update_record('adaptivereview', $adaptivereview);
+    if ($updated) {
+        $activity = $DB->get_record('adaptivereview', ['id' => $adaptivereview->id], '*', MUST_EXIST);
+        if (property_exists($adaptivereview, 'cmidnumber')) {
+            $activity->cmidnumber = $adaptivereview->cmidnumber;
+        }
+        \mod_adaptivereview\local\grade_manager::update_grades($activity);
+    }
+    return $updated;
 }
 
 /**
@@ -121,6 +131,8 @@ function adaptivereview_delete_instance($id) {
     if (!$adaptivereview = $DB->get_record('adaptivereview', ['id' => $id])) {
         return false;
     }
+
+    \mod_adaptivereview\local\grade_manager::delete_grade_item($adaptivereview);
 
     $sessionids = $DB->get_fieldset_select('adaptivereview_sessions', 'id', 'adaptivereviewid = ?', [$id]);
     if ($sessionids) {
@@ -155,11 +167,62 @@ function adaptivereview_supports($feature) {
             return true;
         case FEATURE_COMPLETION_HAS_RULES:
             return true;
+        case FEATURE_GRADE_HAS_GRADE:
+            return true;
+        case FEATURE_GRADE_OUTCOMES:
+            return false;
         case FEATURE_BACKUP_MOODLE2:
             return true;
         default:
             return null;
     }
+}
+
+/**
+ * Create or update the activity grade item.
+ *
+ * Required by Moodle's grade synchronisation API.
+ *
+ * @param stdClass $adaptivereview Activity record.
+ * @param array|stdClass|string|null $grades Optional grades or reset instruction.
+ * @return int Grade update status.
+ */
+function adaptivereview_grade_item_update($adaptivereview, $grades = null) {
+    return \mod_adaptivereview\local\grade_manager::update_grade_item($adaptivereview, $grades);
+}
+
+/**
+ * Delete the activity grade item.
+ *
+ * @param stdClass $adaptivereview Activity record.
+ * @return int Grade update status.
+ */
+function adaptivereview_grade_item_delete($adaptivereview) {
+    return \mod_adaptivereview\local\grade_manager::delete_grade_item($adaptivereview);
+}
+
+/**
+ * Push Progress Toward Goal grades to Moodle.
+ *
+ * @param stdClass $adaptivereview Activity record.
+ * @param int $userid Specific user, or zero for all known learners.
+ */
+function adaptivereview_update_grades($adaptivereview, $userid = 0) {
+    \mod_adaptivereview\local\grade_manager::update_grades($adaptivereview, (int) $userid);
+}
+
+/**
+ * Return calculated user grades for Moodle grade synchronisation.
+ *
+ * @param stdClass $adaptivereview Activity record.
+ * @param int $userid Specific user, or zero for all known learners.
+ * @return array Grades keyed by user ID.
+ */
+function adaptivereview_get_user_grades($adaptivereview, $userid = 0) {
+    if ($userid > 0) {
+        return [$userid => \mod_adaptivereview\local\grade_manager::get_user_grade($adaptivereview, (int) $userid)];
+    }
+    return \mod_adaptivereview\local\grade_manager::get_user_grades($adaptivereview);
 }
 
 /**

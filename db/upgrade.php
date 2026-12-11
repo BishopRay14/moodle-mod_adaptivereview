@@ -450,5 +450,19 @@ function xmldb_adaptivereview_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026120400, 'adaptivereview');
     }
 
+    if ($oldversion < 2026121100) {
+        // Required quizzes were briefly introduced in rc8. All quizzes must remain learner-optional.
+        $DB->set_field_select(
+            'adaptivereview_cards',
+            'quizmode',
+            'optional',
+            'quizmode = :required',
+            ['required' => 'required']
+        );
+        // Moodle forbids gradebook writes while its upgrade lock is active. Existing activities
+        // receive their grade item on the next review, reset, or activity settings save.
+        upgrade_mod_savepoint(true, 2026121100, 'adaptivereview');
+    }
+
     return true;
 }

@@ -31,6 +31,7 @@ use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use mod_adaptivereview\local\card_media_manager;
+use mod_adaptivereview\local\grade_manager;
 use mod_adaptivereview\local\review_manager;
 use mod_adaptivereview\local\review_queue_policy;
 use mod_adaptivereview\local\student_summary;
@@ -378,7 +379,7 @@ class external extends external_api {
                 'category' => new external_value(PARAM_TEXT, 'Optional category', VALUE_OPTIONAL),
                 'sourceitemtype' => new external_value(PARAM_ALPHANUMEXT, 'Imported source item type'),
                 'interaction' => new external_value(PARAM_ALPHA, 'Learner interaction type'),
-                'quizmode' => new external_value(PARAM_ALPHA, 'Required, optional, or disabled quiz policy'),
+                'quizmode' => new external_value(PARAM_ALPHA, 'Available or disabled quiz policy'),
                 'anchorquestion' => new external_value(PARAM_RAW, 'Optional source anchor question'),
                 'associationquestion' => new external_value(PARAM_RAW, 'Optional source association question'),
                 'associationlabel' => new external_value(PARAM_TEXT, 'Optional source association label'),
@@ -553,6 +554,7 @@ class external extends external_api {
         require_capability('mod/adaptivereview:view', $context);
 
         $attempt = review_manager::record_attempt($session, $card, $params['response']);
+        grade_manager::update_user_grades_for_card((int) $card->id, (int) $USER->id);
 
         $completion = new \completion_info($course);
         if ($completion->is_enabled($cm) && $cm->completion == COMPLETION_TRACKING_AUTOMATIC) {
@@ -638,6 +640,12 @@ class external extends external_api {
 
             $resetcount = $DB->count_records_select('adaptivereview_mastery', $select, $deleteparams);
             $DB->delete_records_select('adaptivereview_mastery', $select, $deleteparams);
+        }
+
+        if ($cardids) {
+            grade_manager::update_user_grades_for_cards($cardids, (int) $USER->id);
+        } else {
+            grade_manager::update_grades($adaptivereview, (int) $USER->id);
         }
 
         $completion = new \completion_info($course);

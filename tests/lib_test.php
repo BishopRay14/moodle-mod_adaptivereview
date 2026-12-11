@@ -62,6 +62,12 @@ final class lib_test extends \advanced_testcase {
 
         $module = $this->getDataGenerator()->create_module('adaptivereview', (array)$adaptivereview);
         $this->assertNotEmpty($module->id);
+        $this->assertTrue($DB->record_exists('grade_items', [
+            'itemmodule' => 'adaptivereview',
+            'iteminstance' => $module->id,
+        ]));
+        $this->assertTrue(adaptivereview_supports(FEATURE_GRADE_HAS_GRADE));
+        $this->assertFalse(adaptivereview_supports(FEATURE_GRADE_OUTCOMES));
 
         // Verify demo cards were created by our custom add_instance logic.
         $cardcount = $DB->count_records('adaptivereview_set_cards', ['setid' => $module->setid]);
@@ -112,6 +118,10 @@ final class lib_test extends \advanced_testcase {
         $this->assertEquals(1, $DB->count_records('adaptivereview_mastery'));
         $this->assertEquals(0, $DB->count_records('adaptivereview_attempts'));
         $this->assertEquals(0, $DB->count_records('adaptivereview_sessions'));
+        $this->assertFalse($DB->record_exists('grade_items', [
+            'itemmodule' => 'adaptivereview',
+            'iteminstance' => $module->id,
+        ]));
     }
 
     /**

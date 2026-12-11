@@ -387,7 +387,7 @@ const quizAvailable = computed(() => {
   if (mode === 'disabled') {
     return false;
   }
-  return mode === 'required' || props.optionalQuizzes;
+  return props.optionalQuizzes;
 });
 
 const displayQuestion = computed(() => {

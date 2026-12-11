@@ -115,7 +115,10 @@ class csv_importer {
             }
             $quizcolumn = $columns['quiz mode'] ?? $columns['quizmode'] ?? null;
             $quizmode = $quizcolumn === null ? 'optional' : strtolower(trim((string) ($row[$quizcolumn] ?? '')));
-            if (!in_array($quizmode, ['required', 'optional', 'disabled'], true)) {
+            if ($quizmode === 'required') {
+                $quizmode = 'optional';
+            }
+            if (!in_array($quizmode, ['optional', 'disabled'], true)) {
                 $quizmode = 'optional';
             }
             $cards[] = [

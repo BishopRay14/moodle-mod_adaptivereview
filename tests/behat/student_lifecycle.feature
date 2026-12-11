@@ -37,7 +37,7 @@ Feature: Repository-backed Adaptive Review lifecycle
   Scenario: A repository author can cancel a card edit without losing the selected set
     Given I am on the "Source Set" "adaptivereview activity" page logged in as admin
     When I follow "Adaptive Review Repository"
-    Then I should see "Quiz requirement"
+    Then I should see "Quiz availability"
     When I set the field "question" to "Cancel-link regression card"
     And I set the field "answer" to "Regression answer"
     And I press "Save Card"

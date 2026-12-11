@@ -258,7 +258,7 @@ final class repository_test extends \advanced_testcase {
         $copyids = $DB->get_fieldset_select('adaptivereview_set_cards', 'cardid', 'setid = ?', [$copy->id]);
         $this->assertCount(2, $copyids);
         $this->assertEmpty(array_intersect($sourceids, $copyids));
-        $copiedrequired = $DB->get_record_sql(
+        $copiedoptional = $DB->get_record_sql(
             'SELECT c.*
                FROM {adaptivereview_cards} c
                JOIN {adaptivereview_set_cards} sc ON sc.cardid = c.id
@@ -266,7 +266,7 @@ final class repository_test extends \advanced_testcase {
             ['setid' => $copy->id, 'question' => 'When was Nicaea?'],
             MUST_EXIST
         );
-        $this->assertSame('required', $copiedrequired->quizmode);
+        $this->assertSame('optional', $copiedoptional->quizmode);
 
         repository_manager::remove_card_from_set($set->id, $first->id);
         $this->assertFalse($DB->record_exists('adaptivereview_set_cards', [

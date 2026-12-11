@@ -26,6 +26,7 @@ require_once('../../config.php');
 
 use mod_adaptivereview\local\csv_exporter;
 use mod_adaptivereview\local\csv_importer;
+use mod_adaptivereview\local\grade_manager;
 use mod_adaptivereview\local\repository_manager;
 
 $cmid = optional_param('cmid', 0, PARAM_INT);
@@ -188,6 +189,7 @@ if (data_submitted() && confirm_sesskey()) {
             null,
             optional_param('quizmode', 'optional', PARAM_ALPHA)
         );
+        grade_manager::update_set_grades($setid);
         redirect($returnurl($setid), get_string('cardadded', 'mod_adaptivereview'));
     }
     if ($action === 'previewcsv' && $setid > 0) {
@@ -257,7 +259,7 @@ if (data_submitted() && confirm_sesskey()) {
                 'answer' => $answer,
                 'hint' => clean_param($card['hint'], PARAM_CLEANHTML),
                 'category' => clean_param($card['category'], PARAM_TEXT),
-                'quizmode' => in_array(($card['quizmode'] ?? 'optional'), ['required', 'optional', 'disabled'], true)
+                'quizmode' => in_array(($card['quizmode'] ?? 'optional'), ['optional', 'disabled'], true)
                     ? $card['quizmode']
                     : 'optional',
                 'media' => array_map(static function (array $media): array {
@@ -339,6 +341,7 @@ if (data_submitted() && confirm_sesskey()) {
             \core_php_time_limit::raise(300);
         }
         $result = repository_manager::import_cards($setid, $preview->cards, (int) $USER->id);
+        grade_manager::update_set_grades($setid);
         unset($SESSION->adaptivereview_csv_previews[$token]);
         redirect($returnurl($setid), get_string('csvimportsuccess', 'mod_adaptivereview', $result));
     }
@@ -362,10 +365,12 @@ if (data_submitted() && confirm_sesskey()) {
     }
     if ($action === 'addcard' && $setid > 0 && $cardid > 0) {
         repository_manager::add_card_to_set($setid, $cardid);
+        grade_manager::update_set_grades($setid);
         redirect($returnurl($setid, ['cardsearch' => $cardsearch]), get_string('cardaddedtoset', 'mod_adaptivereview'));
     }
     if ($action === 'removecard' && $setid > 0 && $cardid > 0) {
         repository_manager::remove_card_from_set($setid, $cardid);
+        grade_manager::update_set_grades($setid);
         redirect($returnurl($setid), get_string('cardremovedfromset', 'mod_adaptivereview'));
     }
     if ($action === 'movecard' && $setid > 0 && $cardid > 0) {
@@ -374,11 +379,19 @@ if (data_submitted() && confirm_sesskey()) {
         redirect($returnurl($setid));
     }
     if ($action === 'archivecard' && $cardid > 0) {
+        $affectedsetids = $DB->get_fieldset_select('adaptivereview_set_cards', 'setid', 'cardid = ?', [$cardid]);
         repository_manager::archive_card($cardid, (int) $USER->id);
+        foreach ($affectedsetids as $affectedsetid) {
+            grade_manager::update_set_grades((int) $affectedsetid);
+        }
         redirect($returnurl($setid), get_string('cardarchived', 'mod_adaptivereview'));
     }
     if ($action === 'restorecard' && $cardid > 0) {
         repository_manager::restore_card($cardid, (int) $USER->id);
+        $affectedsetids = $DB->get_fieldset_select('adaptivereview_set_cards', 'setid', 'cardid = ?', [$cardid]);
+        foreach ($affectedsetids as $affectedsetid) {
+            grade_manager::update_set_grades((int) $affectedsetid);
+        }
         redirect($returnurl($setid), get_string('cardrestored', 'mod_adaptivereview'));
     }
 }
@@ -512,8 +525,7 @@ $templatedata = [
         'answer' => $editcard->answer,
         'hint' => $editcard->hint ?? '',
         'category' => $editcard->category ?? '',
-        'quizrequired' => ($editcard->quizmode ?? 'optional') === 'required',
-        'quizoptional' => ($editcard->quizmode ?? 'optional') === 'optional',
+        'quizoptional' => ($editcard->quizmode ?? 'optional') !== 'disabled',
         'quizdisabled' => ($editcard->quizmode ?? 'optional') === 'disabled',
         'setcount' => $editcard->setcount,
         'cancelurl' => $returnurl((int) $selectedset->id)->out(false),
