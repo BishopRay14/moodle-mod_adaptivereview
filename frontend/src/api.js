@@ -48,10 +48,31 @@ export const getBoxCounts = async () => {
     return result;
 };
 
-export const submitAnswer = (cardid, rating) => {
+export const getStudentSummary = () => {
+    return moodleCall('mod_adaptivereview_get_student_summary', {
+        instanceid: config.instanceid,
+    });
+};
+
+export const startReviewSession = async (mode) => {
+    const result = await moodleCall('mod_adaptivereview_start_review_session', {
+        instanceid: config.instanceid,
+        mode
+    });
+    return result.sessionkey;
+};
+
+export const completeReviewSession = (sessionkey) => {
+    return moodleCall('mod_adaptivereview_complete_review_session', {
+        sessionkey
+    });
+};
+
+export const submitAnswer = (cardid, response, sessionkey) => {
     return moodleCall('mod_adaptivereview_submit_answer', {
         cardid,
-        rating
+        response,
+        sessionkey
     });
 };
 
@@ -62,5 +83,12 @@ export const getLogoUrl = () => {
 export const resetProgress = () => {
     return moodleCall('mod_adaptivereview_reset_progress', {
         instanceid: config.instanceid
+    });
+};
+
+export const setOptionalQuizzes = (enabled) => {
+    return moodleCall('mod_adaptivereview_set_optional_quizzes', {
+        instanceid: config.instanceid,
+        enabled,
     });
 };

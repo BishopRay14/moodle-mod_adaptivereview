@@ -15,24 +15,32 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * Activity settings form for Adaptive Review.
+ *
  * @package   mod_adaptivereview
  * @copyright 2026 Peter Pleimfeldner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 defined('MOODLE_INTERNAL') || die();
 
-require_once($CFG->dirroot.'/course/moodleform_mod.php');
+require_once($CFG->dirroot . '/course/moodleform_mod.php');
 
-class mod_adaptivereview_mod_form extends moodleform_mod { 
-
+/**
+ * Defines the Adaptive Review activity settings form.
+ */
+class mod_adaptivereview_mod_form extends moodleform_mod {
+    /**
+     * Build the activity settings form.
+     */
     public function definition() {
-        global $CFG;
+        global $CFG, $DB;
 
         $mform = $this->_form;
 
         // General section.
         $mform->addElement('header', 'general', get_string('general', 'form'));
-        
+
         $mform->addElement('text', 'name', get_string('adaptivereviewname', 'mod_adaptivereview'), ['size' => '64']);
         if (!empty($CFG->formatstringstriptags)) {
             $mform->setType('name', PARAM_TEXT);
@@ -47,16 +55,59 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
         // Plugin-specific settings.
         $mform->addElement('header', 'adaptivereviewfieldset', get_string('settings', 'mod_adaptivereview'));
 
-        $mform->addElement('select', 'cardorder', get_string('cardorder', 'mod_adaptivereview'), [
+        $setoptions = [];
+        if (empty($this->_instance)) {
+            $setoptions[0] = get_string('setcreatenew', 'mod_adaptivereview');
+        }
+        $sets = $DB->get_records('adaptivereview_sets', ['archived' => 0], 'name ASC', 'id, name');
+        foreach ($sets as $set) {
+            $setoptions[$set->id] = format_string($set->name);
+        }
+        $mform->addElement('autocomplete', 'setid', get_string('setselection', 'mod_adaptivereview'), $setoptions);
+        $mform->setDefault('setid', 0);
+        $mform->addHelpButton('setid', 'setselection', 'mod_adaptivereview');
+
+        $mform->addElement('select', 'itemorder', get_string('cardorder', 'mod_adaptivereview'), [
             0 => get_string('cardorder_random', 'mod_adaptivereview'),
             1 => get_string('cardorder_sequential', 'mod_adaptivereview'),
         ]);
-        $mform->setDefault('cardorder', 0);
-        $mform->addHelpButton('cardorder', 'cardorder', 'mod_adaptivereview');
+        $mform->setDefault('itemorder', 0);
+        $mform->addHelpButton('itemorder', 'cardorder', 'mod_adaptivereview');
+
+        $mform->addElement('text', 'masterygoal', get_string('masterygoal', 'mod_adaptivereview'), ['size' => 5]);
+        $mform->setType('masterygoal', PARAM_FLOAT);
+        $mform->setDefault('masterygoal', 4.0);
+        $mform->addRule('masterygoal', null, 'required', null, 'client');
+        $mform->addHelpButton('masterygoal', 'masterygoal', 'mod_adaptivereview');
 
         // Completion rules are added by add_completion_rules() below.
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
+    }
+
+    /**
+     * Validate the activity-specific mastery goal.
+     *
+     * @param array $data Submitted form values.
+     * @param array $files Submitted files.
+     * @return array Validation errors.
+     */
+    public function validation($data, $files) {
+        global $DB;
+
+        $errors = parent::validation($data, $files);
+        $masterygoal = (float) ($data['masterygoal'] ?? 0);
+        if ($masterygoal < 0.1 || $masterygoal > 5.9) {
+            $errors['masterygoal'] = get_string('masterygoalerror', 'mod_adaptivereview');
+        }
+        $setid = (int) ($data['setid'] ?? 0);
+        if (!empty($this->_instance) && $setid === 0) {
+            $errors['setid'] = get_string('setselectionerror', 'mod_adaptivereview');
+        }
+        if ($setid > 0 && !$DB->record_exists('adaptivereview_sets', ['id' => $setid, 'archived' => 0])) {
+            $errors['setid'] = get_string('setselectionerror', 'mod_adaptivereview');
+        }
+        return $errors;
     }
 
     /**
@@ -77,55 +128,82 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
         // ----------------------------------------------------------------
         // Rule 1: Minimum number of unique cards practiced
         // ----------------------------------------------------------------
-        $group1_name   = 'completion_min_cards_group' . $suffix;
-        $enabled1_name = 'completion_min_cards_enabled' . $suffix;
-        $value1_name   = 'completion_min_items' . $suffix;
+        $group1name   = 'completion_min_cards_group' . $suffix;
+        $enabled1name = 'completion_min_cards_enabled' . $suffix;
+        $value1name   = 'completion_min_items' . $suffix;
 
         $group1 = [];
-        $group1[] = $mform->createElement('checkbox', $enabled1_name, '',
-            get_string('completion_min_cards_desc', 'mod_adaptivereview'));
-        $group1[] = $mform->createElement('text', $value1_name, '', ['size' => 3]);
-        $mform->setType($value1_name, PARAM_INT);
+        $group1[] = $mform->createElement(
+            'checkbox',
+            $enabled1name,
+            '',
+            get_string('completion_min_cards_desc', 'mod_adaptivereview')
+        );
+        $group1[] = $mform->createElement('text', $value1name, '', ['size' => 3]);
+        $mform->setType($value1name, PARAM_INT);
 
-        $mform->addGroup($group1, $group1_name,
-            get_string('completion_min_items', 'mod_adaptivereview'), [' '], false);
-        $mform->addHelpButton($group1_name, 'completion_min_items', 'mod_adaptivereview');
-        $mform->hideIf($value1_name, $enabled1_name, 'notchecked');
+        $mform->addGroup(
+            $group1,
+            $group1name,
+            get_string('completion_min_items', 'mod_adaptivereview'),
+            [' '],
+            false
+        );
+        $mform->addHelpButton($group1name, 'completion_min_items', 'mod_adaptivereview');
+        $mform->hideIf($value1name, $enabled1name, 'notchecked');
 
         // ----------------------------------------------------------------
         // Rule 2: Minimum number of cards mastered (reached Box 5)
         // ----------------------------------------------------------------
-        $group2_name   = 'completion_min_mastered_group' . $suffix;
-        $enabled2_name = 'completion_min_mastered_enabled' . $suffix;
-        $value2_name   = 'completion_min_mastered' . $suffix;
+        $group2name   = 'completion_min_mastered_group' . $suffix;
+        $enabled2name = 'completion_min_mastered_enabled' . $suffix;
+        $value2name   = 'completion_min_mastered' . $suffix;
 
         $group2 = [];
-        $group2[] = $mform->createElement('checkbox', $enabled2_name, '',
-            get_string('completion_min_mastered_desc', 'mod_adaptivereview'));
-        $group2[] = $mform->createElement('text', $value2_name, '', ['size' => 3]);
-        $mform->setType($value2_name, PARAM_INT);
+        $group2[] = $mform->createElement(
+            'checkbox',
+            $enabled2name,
+            '',
+            get_string('completion_min_mastered_desc', 'mod_adaptivereview')
+        );
+        $group2[] = $mform->createElement('text', $value2name, '', ['size' => 3]);
+        $mform->setType($value2name, PARAM_INT);
 
-        $mform->addGroup($group2, $group2_name,
-            get_string('completion_min_mastered', 'mod_adaptivereview'), [' '], false);
-        $mform->addHelpButton($group2_name, 'completion_min_mastered', 'mod_adaptivereview');
-        $mform->hideIf($value2_name, $enabled2_name, 'notchecked');
+        $mform->addGroup(
+            $group2,
+            $group2name,
+            get_string('completion_min_mastered', 'mod_adaptivereview'),
+            [' '],
+            false
+        );
+        $mform->addHelpButton($group2name, 'completion_min_mastered', 'mod_adaptivereview');
+        $mform->hideIf($value2name, $enabled2name, 'notchecked');
 
         // ----------------------------------------------------------------
         // Rule 3: ALL cards must be mastered (Box 5)
         // Use addGroup (like Rules 1 & 2) so the help icon renders on the left.
         // ----------------------------------------------------------------
-        $all_group_name = 'completion_all_mastered_group' . $suffix;
-        $all_name       = 'completion_all_mastered' . $suffix;
+        $allgroupname = 'completion_all_mastered_group' . $suffix;
+        $allname      = 'completion_all_mastered' . $suffix;
 
         $group3 = [];
-        $group3[] = $mform->createElement('checkbox', $all_name, '',
-            get_string('completion_all_mastered_desc', 'mod_adaptivereview'));
+        $group3[] = $mform->createElement(
+            'checkbox',
+            $allname,
+            '',
+            get_string('completion_all_mastered_desc', 'mod_adaptivereview')
+        );
 
-        $mform->addGroup($group3, $all_group_name,
-            get_string('completion_all_mastered', 'mod_adaptivereview'), [' '], false);
-        $mform->addHelpButton($all_group_name, 'completion_all_mastered', 'mod_adaptivereview');
+        $mform->addGroup(
+            $group3,
+            $allgroupname,
+            get_string('completion_all_mastered', 'mod_adaptivereview'),
+            [' '],
+            false
+        );
+        $mform->addHelpButton($allgroupname, 'completion_all_mastered', 'mod_adaptivereview');
 
-        return [$group1_name, $group2_name, $all_group_name];
+        return [$group1name, $group2name, $allgroupname];
     }
 
     /**
@@ -140,13 +218,13 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
     public function completion_rule_enabled($data) {
         $suffix = $this->get_suffix();
 
-        $min_cards_on   = !empty($data['completion_min_cards_enabled' . $suffix])
+        $mincardson   = !empty($data['completion_min_cards_enabled' . $suffix])
                           && (int)($data['completion_min_items' . $suffix] ?? 0) > 0;
-        $min_mastered_on = !empty($data['completion_min_mastered_enabled' . $suffix])
+        $minmasteredon = !empty($data['completion_min_mastered_enabled' . $suffix])
                            && (int)($data['completion_min_mastered' . $suffix] ?? 0) > 0;
-        $all_mastered_on = !empty($data['completion_all_mastered' . $suffix]);
+        $allmasteredon = !empty($data['completion_all_mastered' . $suffix]);
 
-        return $min_cards_on || $min_mastered_on || $all_mastered_on;
+        return $mincardson || $minmasteredon || $allmasteredon;
     }
 
     /**
@@ -156,38 +234,38 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
      * corresponding DB field has a non-zero value, so the UI correctly
      * reflects the saved state.
      *
-     * @param array $default_values Reference to the array of default values.
+     * @param array $defaultvalues Reference to the array of default values.
      */
-    public function data_preprocessing(&$default_values) {
-        parent::data_preprocessing($default_values);
+    public function data_preprocessing(&$defaultvalues) {
+        parent::data_preprocessing($defaultvalues);
         $suffix = $this->get_suffix();
 
         // Rule 1: completion_min_items
-        $key_val     = 'completion_min_items' . $suffix;
-        $key_enabled = 'completion_min_cards_enabled' . $suffix;
+        $keyval     = 'completion_min_items' . $suffix;
+        $keyenabled = 'completion_min_cards_enabled' . $suffix;
 
-        if (!empty($default_values[$key_val])) {
-            $default_values[$key_enabled] = 1;
+        if (!empty($defaultvalues[$keyval])) {
+            $defaultvalues[$keyenabled] = 1;
         } else {
-            $default_values[$key_val]     = 10; // Sensible default shown in the field.
-            $default_values[$key_enabled] = 0;
+            $defaultvalues[$keyval]     = 10; // Sensible default shown in the field.
+            $defaultvalues[$keyenabled] = 0;
         }
 
         // Rule 2: completion_min_mastered
-        $key_val2     = 'completion_min_mastered' . $suffix;
-        $key_enabled2 = 'completion_min_mastered_enabled' . $suffix;
+        $keyval2     = 'completion_min_mastered' . $suffix;
+        $keyenabled2 = 'completion_min_mastered_enabled' . $suffix;
 
-        if (!empty($default_values[$key_val2])) {
-            $default_values[$key_enabled2] = 1;
+        if (!empty($defaultvalues[$keyval2])) {
+            $defaultvalues[$keyenabled2] = 1;
         } else {
-            $default_values[$key_val2]     = 0;
-            $default_values[$key_enabled2] = 0;
+            $defaultvalues[$keyval2]     = 0;
+            $defaultvalues[$keyenabled2] = 0;
         }
 
         // Rule 3: completion_all_mastered — nothing special needed; the
         // checkbox value comes straight from the DB field.
-        if (!isset($default_values['completion_all_mastered' . $suffix])) {
-            $default_values['completion_all_mastered' . $suffix] = 0;
+        if (!isset($defaultvalues['completion_all_mastered' . $suffix])) {
+            $defaultvalues['completion_all_mastered' . $suffix] = 0;
         }
     }
 

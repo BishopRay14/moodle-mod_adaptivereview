@@ -15,87 +15,214 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
+ * English language strings for Adaptive Review.
+ *
  * @package   mod_adaptivereview
  * @copyright 2026 Peter Pleimfeldner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-$string['modulename'] = 'Adaptive Review';
-$string['modulename_help'] = 'Adaptive Review helps students build long-term mastery through spaced review sessions. Students review learning items repeatedly, with material they know well appearing less frequently and difficult material returning more often.';
-$string['modulenameplural'] = 'Adaptive Reviews';
-$string['pluginadministration'] = 'Adaptive Review administration';
-$string['pluginname'] = 'Adaptive Review';
+
+$string['activities'] = 'activities';
 $string['adaptivereview:addinstance'] = 'Add a new Adaptive Review';
+$string['adaptivereview:manageglobalrepository'] = 'Manage the global Adaptive Review repository';
 $string['adaptivereview:view'] = 'View Adaptive Review';
-
 $string['adaptivereviewname'] = 'Activity Name';
-$string['settings'] = 'Adaptive Review Settings';
-$string['completion_min_items'] = 'Minimum cards answered correctly';
-$string['completion_min_cards_desc'] = 'Student must answer at least this many cards correctly at least once:';
-$string['completion_min_cards_help'] = 'A card counts as "correctly answered" once it has been rated green at least once and is in Box 1 or higher. Cards that were only rated red or yellow do not count.';
-
-$string['completion_min_mastered'] = 'Mastered cards (Box 5)';
-$string['completion_min_mastered_desc'] = 'Minimum number of flashcards students must master (reach Box 5):';
-$string['completion_min_mastered_help'] = 'Specifies how many cards students must promote to the Expert deck (Box 5). Important: This value must not exceed the total number of cards in the activity – otherwise completion becomes unreachable.';
-
-$string['completion_all_mastered'] = 'All cards mastered';
-$string['completion_all_mastered_desc'] = 'Students must master ALL flashcards (move every card to the Expert deck)';
-$string['completion_all_mastered_help'] = 'If enabled, the activity is only marked complete when students have moved every single flashcard into the final Expert box (Box 5).';
-
+$string['addnewcard'] = 'Create repository card';
+$string['addtoset'] = 'Add to set';
+$string['answer'] = 'Answer';
+$string['archive'] = 'Archive';
+$string['archived'] = 'Archived';
+$string['archiveset'] = 'Archive set';
 $string['box0'] = 'New';
 $string['box1'] = 'Beginner';
 $string['box2'] = 'Learner';
 $string['box3'] = 'Advanced';
 $string['box4'] = 'Experienced';
 $string['box5'] = 'Expert';
+$string['cannotarchivesetinuse'] = 'This set is used by an activity and cannot be archived.';
+$string['cardaddedtoset'] = 'Card added to the set.';
+$string['cardarchived'] = 'Card archived. Mastery and attempt history were preserved.';
+$string['cardorder'] = 'Card Order';
+$string['cardorder_help'] = 'Determines whether cards are presented in a random order or sequentially as they were added.';
+$string['cardorder_random'] = 'Random';
+$string['cardorder_sequential'] = 'Sequential';
+$string['cardremovedfromset'] = 'Card removed from the set. Its repository identity and mastery history were preserved.';
+$string['cardrestored'] = 'Card restored.';
+$string['category'] = 'Category';
+$string['completion_all_mastered'] = 'All cards mastered';
+$string['completion_all_mastered_desc'] = 'Students must master ALL flashcards (move every card to the Expert deck)';
+$string['completion_all_mastered_help'] = 'If enabled, the activity is only marked complete when students have moved every single flashcard into the final Expert box (Box 5).';
+$string['completion_min_cards_desc'] = 'Student must answer at least this many cards correctly at least once:';
+$string['completion_min_cards_help'] = 'A card counts as "correctly answered" once it has been rated green at least once and is in Box 1 or higher. Cards that were only rated red or yellow do not count.';
+$string['completion_min_items'] = 'Minimum cards answered correctly';
+$string['completion_min_items_help'] = 'A card counts as correctly answered once it has received at least one correct response.';
+$string['completion_min_mastered'] = 'Mastered cards (Box 5)';
+$string['completion_min_mastered_desc'] = 'Minimum number of flashcards students must master (reach Box 5):';
+$string['completion_min_mastered_help'] = 'Specifies how many cards students must promote to the Expert deck (Box 5). Important: This value must not exceed the total number of cards in the activity – otherwise completion becomes unreachable.';
+$string['createset'] = 'Create set';
+$string['csvimportcolumns'] = 'Use Question and Answer columns, or upload a Cerego set export. Supported Cerego text, audio, image, sequence, region, and multiple-answer content will be converted and copied into Moodle.';
+$string['csvexportbutton'] = 'Export set as CSV';
+$string['csvimportconfirm'] = 'Import these cards';
+$string['csvimportdescription'] = 'Upload a UTF-8 CSV file or Cerego set export, review every converted card, then confirm the import.';
+$string['csvimportdownloadtemplate'] = 'Download CSV template';
+$string['csvimportemptyfile'] = 'The CSV file is empty.';
+$string['csvimportfile'] = 'CSV file';
+$string['csvimportfilesize'] = 'The CSV file is too large. The maximum size is 2 MB.';
+$string['csvimportfiletype'] = 'Choose a file with a .csv extension.';
+$string['csvimportinvalidheader'] = 'The CSV header could not be read.';
+$string['csvimportmissingcolumns'] = 'The CSV file is missing required columns: {$a}.';
+$string['csvimportmissingvalue'] = 'Row {$a} must include both a Question and an Answer.';
+$string['csvimportnocards'] = 'The CSV file does not contain any card rows.';
+$string['csvimportpreview'] = 'Preview CSV';
+$string['csvimportpreviewcount'] = '{$a} cards are ready to import. Review them before continuing.';
+$string['csvimportpreviewexpired'] = 'The CSV preview expired. Upload the file again.';
+$string['csvimportrow'] = 'CSV row';
+$string['csvimportsuccess'] = 'CSV import complete: {$a->created} created, {$a->reused} reused, {$a->skipped} duplicates skipped, and {$a->mediaimported} media files saved.';
+$string['csvimporttitle'] = 'Import cards from CSV';
+$string['csvimporttoomanyrows'] = 'A CSV file can contain no more than {$a} card rows.';
+$string['csvimportunreadable'] = 'The CSV file could not be read.';
+$string['csvimportuploaderror'] = 'The CSV file could not be uploaded. Please try again.';
+$string['ceregoaudio'] = 'Media';
+$string['ceregoaudiodownloadfailed'] = 'A Cerego media file could not be downloaded. The import was not changed; try uploading the export again.';
+$string['ceregoaudiotypeinvalid'] = 'A Cerego file was not a supported audio or image type. The import was not changed.';
+$string['ceregoincompleteexample'] = 'Cerego row {$a} has an incomplete example sentence or translation.';
+$string['ceregoinvalidmediaurl'] = 'Cerego row {$a} contains a media link that is not from an approved Cerego asset host.';
+$string['ceregomediacount'] = '{$a} media files will be copied into Moodle when you confirm.';
+$string['ceregoregionquestion'] = 'Identify the numbered regions in order.';
+$string['ceregounsupporteditem'] = 'Cerego row {$a} uses an item type that this importer does not support.';
+$string['defaultmasterygoal'] = 'Default mastery goal';
+$string['duplicateset'] = 'Duplicate set';
+$string['hint'] = 'Hint';
+$string['masterygoal'] = 'Set Mastery goal';
+$string['masterygoal_help'] = 'The mastery score students work toward in this activity. The card keeps its lifelong mastery score even when another course uses a different goal.';
+$string['masterygoalerror'] = 'Enter a mastery goal from 0.1 to 5.9.';
+$string['modulename'] = 'Adaptive Review';
+$string['modulename_help'] = 'Adaptive Review helps students build long-term mastery through spaced review sessions. Students review learning items repeatedly, with material they know well appearing less frequently and difficult material returning more often.';
+$string['modulenameplural'] = 'Adaptive Reviews';
+$string['newcardaccess'] = 'Due reviews come first. Once they are complete, all new cards are available.';
+$string['newcardaccessdue'] = 'Complete Due Today before starting new cards.';
+$string['newcardsblockedbydue'] = 'Complete your due reviews before starting new cards.';
+$string['pluginadministration'] = 'Adaptive Review administration';
+$string['pluginname'] = 'Adaptive Review';
 
+$string['question'] = 'Question';
+$string['queue_all'] = 'All Cards';
 $string['queue_due'] = 'Due Today';
 $string['queue_new'] = 'New';
 $string['queue_recent'] = 'Recently Learned';
-$string['queue_all'] = 'All Cards';
+$string['removefromset'] = 'Remove from set';
+$string['repositoryempty'] = 'Create a learning set to begin building the repository.';
+$string['repositorysets'] = 'Learning sets';
+$string['repositorysharingnotice'] = 'Cards and sets in this repository are shared. Editing a card changes it in every set that uses it. Duplicate a set when you need an independent variation.';
+$string['repositorytitle'] = 'Adaptive Review Repository';
+$string['restore'] = 'Restore';
+$string['restoreset'] = 'Restore set';
+$string['reusecard'] = 'Reuse an existing card';
+$string['searchcards'] = 'Search repository cards';
+$string['searchsets'] = 'Search sets';
+$string['setarchived'] = 'Learning set archived.';
+$string['setcards'] = 'Cards in this set';
+$string['setcopyname'] = '{$a} copy';
+$string['setcreated'] = 'Learning set created.';
+$string['setcreatenew'] = 'Create a new set for this activity';
+$string['setdescription'] = 'Description';
+$string['setduplicated'] = 'An independent copy of the set and its cards was created.';
+$string['setname'] = 'Set name';
+$string['setrestored'] = 'Learning set restored.';
+$string['setselection'] = 'Learning set';
+$string['setselection_help'] = 'Choose an existing repository set or create a new set for this activity. The mastery goal remains specific to this activity.';
+$string['setselectionerror'] = 'Choose an active learning set.';
+$string['settings'] = 'Adaptive Review Settings';
 
-$string['cardorder'] = 'Card Order';
-$string['cardorder_random'] = 'Random';
-$string['cardorder_sequential'] = 'Sequential';
-$string['cardorder_help'] = 'Determines whether cards are presented in a random order or sequentially as they were added.';
 
-$string['question'] = 'Question';
-$string['answer'] = 'Answer';
-$string['hint'] = 'Hint';
+
+
+
+
+$string['setupdated'] = 'Learning set updated.';
+$string['sharedcardwarning'] = 'This card is used in {$a} sets. Saving changes updates every set that uses it.';
+$string['usedinsets'] = 'Used in sets';
+$string['usedinsetscount'] = 'Used in {$a} sets';
+
 
 // Progress bar
 $string['progress_label'] = 'cards meeting the goal';
 $string['progress_aria'] = 'Progress: {mastered} of {total} cards have reached the mastery goal';
+$string['set_mastery'] = 'Set Mastery';
+$string['progress_toward_goal'] = 'Progress Toward Goal';
+$string['cards_at_goal'] = 'cards at goal';
+$string['goal'] = 'Goal';
 
 
 
 // Privacy metadata.
 $string['privacy:metadata:adaptivereview_mastery'] = 'Information about user progress on Adaptive Review.';
 $string['privacy:metadata:adaptivereview_mastery:userid'] = 'The user ID.';
-$string['privacy:metadata:adaptivereview_mastery:cardid'] = 'The card ID.';
+$string['privacy:metadata:adaptivereview_mastery:cardid'] = 'The global card ID.';
 $string['privacy:metadata:adaptivereview_mastery:box_number'] = 'The Leitner box the card is currently in.';
 $string['privacy:metadata:adaptivereview_mastery:count_correct'] = 'The number of times the user answered the card correctly.';
 $string['privacy:metadata:adaptivereview_mastery:count_wrong'] = 'The number of times the user answered the card incorrectly.';
 $string['privacy:metadata:adaptivereview_mastery:last_reviewed'] = 'The timestamp when the card was last reviewed.';
+$string['privacy:metadata:adaptivereview_mastery:masteryscore'] = 'The current mastery score for the card.';
+$string['privacy:metadata:adaptivereview_mastery:requiredintervaldays'] = 'The scheduled review interval in days.';
+$string['privacy:metadata:adaptivereview_mastery:nextreviewdate'] = 'The timestamp when the card is next scheduled for review.';
+$string['privacy:metadata:adaptivereview_mastery:lastreviewdate'] = 'The timestamp of the last successful retrieval.';
+$string['privacy:metadata:adaptivereview_sessions'] = 'Server-owned Adaptive Review session information.';
+$string['privacy:metadata:adaptivereview_sessions:adaptivereviewid'] = 'The Adaptive Review activity ID.';
+$string['privacy:metadata:adaptivereview_sessions:userid'] = 'The user who owns the session.';
+$string['privacy:metadata:adaptivereview_sessions:sessionkey'] = 'The opaque identifier used for the review session.';
+$string['privacy:metadata:adaptivereview_sessions:mode'] = 'The type of review or practice session.';
+$string['privacy:metadata:adaptivereview_sessions:timecreated'] = 'The timestamp when the session started.';
+$string['privacy:metadata:adaptivereview_sessions:timecompleted'] = 'The timestamp when the session completed.';
+$string['privacy:metadata:adaptivereview_attempts'] = 'The history of retrieval judgments made during Adaptive Review sessions.';
+$string['privacy:metadata:adaptivereview_attempts:sessionid'] = 'The review session containing the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:cardid'] = 'The global card presented for retrieval.';
+$string['privacy:metadata:adaptivereview_attempts:attemptnumber'] = 'The attempt number for the card in its session.';
+$string['privacy:metadata:adaptivereview_attempts:response'] = 'The learner response to the card.';
+$string['privacy:metadata:adaptivereview_attempts:wasdue'] = 'Whether the card was due when the session started.';
+$string['privacy:metadata:adaptivereview_attempts:isremediation'] = 'Whether this was a repeated attempt in the session.';
+$string['privacy:metadata:adaptivereview_attempts:masteryeligible'] = 'Whether this attempt was eligible to affect mastery.';
+$string['privacy:metadata:adaptivereview_attempts:masterybefore'] = 'The mastery score before the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:masterygain'] = 'The mastery gain applied for the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:masteryafter'] = 'The mastery score after the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:intervalbefore'] = 'The review interval before the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:intervalafter'] = 'The review interval after the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:previousreviewdate'] = 'The previous successful review timestamp.';
+$string['privacy:metadata:adaptivereview_attempts:previousduedate'] = 'The due timestamp before the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:nextreviewdate'] = 'The due timestamp after the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:algorithmversion'] = 'The scheduling algorithm version used for the attempt.';
+$string['privacy:metadata:adaptivereview_attempts:timecreated'] = 'The timestamp when the attempt was recorded.';
+$string['privacy:metadata:adaptivereview_cards'] = 'Authorship information for global Adaptive Review cards.';
+$string['privacy:metadata:adaptivereview_cards:createdby'] = 'The user who created the card.';
+$string['privacy:metadata:adaptivereview_cards:modifiedby'] = 'The user who most recently modified the card.';
+$string['privacy:metadata:adaptivereview_sets'] = 'Authorship information for global Adaptive Review sets.';
+$string['privacy:metadata:adaptivereview_sets:createdby'] = 'The user who created the set.';
+$string['privacy:metadata:adaptivereview_sets:modifiedby'] = 'The user who most recently modified the set.';
+$string['lifelongmastery'] = 'Lifelong mastery';
+$string['repositoryauthorship'] = 'Repository authorship';
+$string['reviewhistory'] = 'Review history';
+$string['reviewsessions'] = 'Review sessions';
 
 // Management Interface
 $string['demo_q1'] = 'Welcome to Adaptive Review.<br><br>What is the goal of this learning system?';
-$string['demo_a1'] = 'The goal is to move all flashcards to the final deck ("Expert") by answering them correctly.<br><br>The system uses the method of <b>spaced repetition</b> for this purpose.';
+$string['demo_a1'] = 'The goal is to build durable, long-term memory through successful retrieval over increasing periods of time.';
 $string['demo_h1'] = 'Think about how you remember things best long-term.';
-$string['demo_q2'] = 'How do I move a card to the next deck?';
-$string['demo_a2'] = 'By clicking the <b>green</b> button <b>Got it</b>.<br><br>This indicates that the answer was known. The card advances one deck and will be queried less frequently in the future.';
-$string['demo_h2'] = 'It has to do with the green checkmark.';
-$string['demo_q3'] = 'What happens when clicking the <b>red</b> button <b>Hard</b>?';
-$string['demo_a3'] = 'The card moves back exactly <b>one deck</b>.<br><br>Select this option if you did not know the answer. The card will be repeated more frequently without completely resetting your previous learning progress.';
-$string['demo_h3'] = 'Did not know it!';
-$string['demo_q4'] = 'What is the <b>yellow</b> button <b>Again</b> used for?';
-$string['demo_a4'] = 'This option is intended for cases where your answer was uncertain or incomplete.<br><br>The card remains in its current deck. It will be presented again within the same learning session, but your overall progress is maintained.';
-$string['demo_h4'] = 'The sweet spot between easy and hard.';
+$string['demo_q2'] = 'When should I choose <b>I Know It</b>?';
+$string['demo_a2'] = 'Choose <b>I Know It</b> when you can retrieve the answer before seeing the back of the card. Successful spaced retrieval gradually increases lifelong card mastery.';
+$string['demo_h2'] = 'Make your judgment before revealing the answer.';
+$string['demo_q3'] = 'What happens when I choose <b>Not Yet</b>?';
+$string['demo_a3'] = 'Your accumulated mastery is not reduced. The card returns for remediation and receives a shorter recovery review schedule.';
+$string['demo_h3'] = 'Adaptive Review does not punish a missed retrieval.';
+$string['demo_q4'] = 'Why do review intervals become longer?';
+$string['demo_a4'] = 'Remembering a card after meaningful elapsed time provides stronger evidence of retention. Higher mastery therefore supports longer intervals, while every card eventually returns.';
+$string['demo_h4'] = 'Mastery measures retention over time.';
 $string['demo_q5'] = 'Usage note: Can these demo cards be deleted?';
 $string['demo_a5'] = 'Yes. As soon as you import or create your own flashcards, the system will remove these demo cards automatically.';
 $string['demo_h5'] = '';
 
 $string['managecards'] = 'Manage Cards';
 $string['backtoactivity'] = 'Back to activity';
+$string['backtoactivitynamed'] = 'Back to {$a}';
 $string['addsinglecard'] = 'Add single card';
 $string['editsinglecard'] = 'Edit card';
 $string['addcard'] = 'Save Card';
@@ -122,8 +249,8 @@ $string['prompt_type_cloze'] = 'Fill-in-the-blank';
 $string['prompt_type_jeopardy'] = 'Jeopardy (Answer-Question)';
 $string['prompt_type_transfer'] = 'Transfer & Everyday Context';
 
-$string['prompt_template_standard'] = 'Create flashcards from the following text for studying. 
-Format each card EXACTLY like this, with no markdown (no asterisks, no hashes), and separate all cards with ===CARD===. 
+$string['prompt_template_standard'] = 'Create flashcards from the following text for studying.
+Format each card EXACTLY like this, with no markdown (no asterisks, no hashes), and separate all cards with ===CARD===.
 Do not write an introduction, only the pure text code.
 
 Example of the requested output format:
@@ -138,8 +265,8 @@ A: Albert Einstein
 
 Here is the text you should create the cards from:';
 
-$string['prompt_template_tf'] = 'Create True/False flashcards from the following text for studying. 
-Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===. 
+$string['prompt_template_tf'] = 'Create True/False flashcards from the following text for studying.
+Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===.
 Do not write an introduction, only the pure text code.
 
 Example of the requested output format:
@@ -154,8 +281,8 @@ A: False.
 
 Here is the text you should create the cards from:';
 
-$string['prompt_template_vocab'] = 'Extract the most important vocabulary or terms from the following text and create flashcards for studying. 
-Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===. 
+$string['prompt_template_vocab'] = 'Extract the most important vocabulary or terms from the following text and create flashcards for studying.
+Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===.
 Do not write an introduction, only the pure text code.
 
 Example of the requested output format:
@@ -170,7 +297,7 @@ A: Cell nucleus division
 
 Here is the text you should create the cards from:';
 
-$string['prompt_template_cloze'] = 'Create fill-in-the-blank flashcards from the following text for studying. 
+$string['prompt_template_cloze'] = 'Create fill-in-the-blank flashcards from the following text for studying.
 Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===. The blank in the question is marked with [...], the required answer goes into the A field.
 Do not write an introduction, only the pure text code.
 
@@ -186,9 +313,9 @@ A: Theory of Relativity
 
 Here is the text you should create the cards from:';
 
-$string['prompt_template_jeopardy'] = 'Create Jeopardy-style flashcards based on the following topic or text for studying. 
+$string['prompt_template_jeopardy'] = 'Create Jeopardy-style flashcards based on the following topic or text for studying.
 The question (Q) describes an effect, term, or phenomenon, and the answer (A) must strictly be formulated as a counter-question (e.g., "What is...?").
-Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===. 
+Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===.
 Do not write an introduction, only the pure text code.
 
 Example of the requested output format:
@@ -203,9 +330,9 @@ A: What is Glucose?
 
 Here is the text you should create the cards from:';
 
-$string['prompt_template_transfer'] = 'Create flashcards based on the following topic or text focusing on transfer of learning and everyday context. 
+$string['prompt_template_transfer'] = 'Create flashcards based on the following topic or text focusing on transfer of learning and everyday context.
 The questions should encourage out-of-the-box thinking (why-questions, what-if scenarios).
-Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===. 
+Format each card EXACTLY like this, with no markdown, and separate all cards with ===CARD===.
 Do not write an introduction, only the pure text code.
 
 Example of the requested output format:
@@ -234,10 +361,19 @@ $string['howitworks'] = 'How does Adaptive Review work?';
 $string['cards'] = 'Cards';
 
 $string['systemtitle'] = 'Build Long-Term Mastery';
-$string['systemintro'] = 'Adaptive Review uses spaced repetition to help learners remember information for the long term. Material you know well is reviewed less frequently, while challenging concepts return more often until they become mastered.';
+$string['systemintro'] = 'Adaptive Review builds long-term retention through successful retrieval over increasing periods of time. Every card continues returning for review, even after reaching the activity goal.';
 
 $string['known_btn'] = 'I Know It';
-$string['known_desc'] = 'The card advances toward mastery.';
+$string['quizmode'] = 'Quiz availability';
+$string['quizmodeoptional'] = 'Available — student may turn quizzes off';
+$string['quizmodedisabled'] = 'Disabled — use the card only';
+$string['quizmodehelp'] = 'This applies when the card contains distractors or an imported spelling assessment.';
+$string['optionalquizzes'] = 'Optional quizzes';
+$string['optionalquizzesdesc'] = 'Use available multiple-choice or spelling checks. Turn this off to use cards only.';
+$string['privacy:metadata:optionalquizzes'] = 'Whether the learner has chosen to use optional card quizzes.';
+$string['known_desc'] = 'Successful retrieval increases mastery based on the time elapsed.';
+$string['notyet_btn'] = 'Not Yet';
+$string['notyet_desc'] = 'Your mastery is preserved and a shorter recovery review is scheduled.';
 
 $string['again_btn'] = 'Review Again';
 $string['again_desc'] = 'Keep the card at its current level for more practice.';
@@ -257,9 +393,9 @@ $string['cardxofy_x'] = 'Card';
 $string['cardxofy_y'] = 'of';
 $string['loadingcards'] = 'Shuffling cards...';
 $string['sessiondone'] = 'All done!';
-$string['sessiondonedesc'] = 'Good job. Return to the dashboard for the next deck.';
+$string['sessiondonedesc'] = 'Good job. Return to the dashboard to see your updated schedule.';
 $string['feedback_grand_title'] = 'Masterpiece!';
-$string['feedback_grand_desc'] = 'Congratulations! You successfully moved all cards into the Expert deck and reviewed them flawlessly. You have truly mastered this subject!';
+$string['feedback_grand_desc'] = 'Excellent retrieval. Continue returning when reviews are due to strengthen long-term retention.';
 $string['feedback_perfect_title'] = 'Strong Result';
 $string['feedback_perfect_desc'] = 'You correctly Adaptive Reviewed all of the content. You have a solid grasp of this material.';
 $string['feedback_good_title'] = 'Solid Performance';
@@ -270,6 +406,7 @@ $string['feedback_learn_title'] = 'Review Recommended';
 $string['feedback_learn_desc'] = 'Some answers were difficult to Adaptive Review. Use the next round to train these specific topics.';
 $string['completed'] = 'Completed';
 $string['error_loading_cards'] = 'Could not load cards. Please check your connection.';
+$string['error_saving_answer'] = 'Your answer could not be saved. Please try again.';
 $string['reset_progress'] = 'Reset Learning Progress';
 $string['reset_progress_confirm_title'] = 'Reset Learning Progress?';
 $string['reset_progress_confirm_msg'] = 'Warning: This will reset all your learning progress. All cards will be moved back to "New". This cannot be undone!';
