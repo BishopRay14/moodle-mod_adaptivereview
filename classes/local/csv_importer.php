@@ -75,8 +75,10 @@ class csv_importer {
         $columns = [];
         foreach ($headers as $index => $header) {
             $name = strtolower(trim((string) $header));
-            if (in_array($name, ['question', 'answer', 'hint', 'category', 'quiz mode', 'quizmode'], true)
-                    && !isset($columns[$name])) {
+            if (
+                in_array($name, ['question', 'answer', 'hint', 'category', 'quiz mode', 'quizmode'], true)
+                && !isset($columns[$name])
+            ) {
                 $columns[$name] = $index;
             }
         }

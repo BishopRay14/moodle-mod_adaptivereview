@@ -21,6 +21,7 @@
  * @copyright 2026 Peter Pleimfeldner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 namespace mod_adaptivereview\privacy;
 
 use core_privacy\local\metadata\collection;
@@ -38,10 +39,10 @@ defined('MOODLE_INTERNAL') || die();
  * Implements metadata, export, and deletion for Adaptive Review user data.
  */
 class provider implements
-        core_userlist_provider,
-        metadata_provider,
-        plugin_provider,
-        \core_privacy\local\request\user_preference_provider {
+    \core_privacy\local\request\user_preference_provider,
+    core_userlist_provider,
+    metadata_provider,
+    plugin_provider {
     /**
      * Describe personal data stored by the plugin.
      *

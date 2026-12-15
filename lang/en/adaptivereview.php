@@ -21,6 +21,7 @@
  * @copyright 2026 Peter Pleimfeldner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+
 $string['activities'] = 'activities';
 $string['adaptivereview:addinstance'] = 'Add a new Adaptive Review';
 $string['adaptivereview:manageglobalrepository'] = 'Manage the global Adaptive Review repository';
