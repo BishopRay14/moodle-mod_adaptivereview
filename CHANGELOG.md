@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 - 2026-12-15
+
+- Promoted the tested release candidate to the first stable release.
+- Confirmed Cerego CSV migration, per-card and learner quiz controls, and
+  Progress Toward Goal gradebook reporting on the MySQL staging site.
+
 ## 1.0.0-rc9 - 2026-12-11
 
 - Let learners disable every available quiz, including imported spelling checks.
