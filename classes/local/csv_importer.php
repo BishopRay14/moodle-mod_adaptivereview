@@ -275,7 +275,9 @@ class csv_importer {
                 if ($sentence === '' && $translation === '' && $sound === '') {
                     continue;
                 }
-                if ($sentence === '' || $translation === '' || $sound === '') {
+                // The sentence itself is the only required part. A translation or recording
+                // may be missing in Cerego, and the sentence is still worth keeping.
+                if ($sentence === '') {
                     $errors[] = ['code' => 'incompleteceregoexample', 'row' => $rownumber];
                     continue;
                 }

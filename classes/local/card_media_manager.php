@@ -65,6 +65,10 @@ class card_media_manager {
         foreach ($items as $item) {
             $url = trim((string) ($item['url'] ?? ''));
             if ($url === '') {
+                if (self::is_text_only_example($item)) {
+                    self::store_text_example($cardid, $item, $now);
+                    $stored++;
+                }
                 continue;
             }
             if (!csv_importer::valid_cerego_media_url($url)) {
@@ -75,6 +79,50 @@ class card_media_manager {
             $stored++;
         }
         return $stored;
+    }
+
+    /**
+     * Whether a media descriptor is an example sentence that has text but no recording.
+     *
+     * @param array $item Parsed media descriptor.
+     * @return bool
+     */
+    private static function is_text_only_example(array $item): bool {
+        return (string) ($item['role'] ?? '') === 'example'
+            && trim((string) ($item['textcontent'] ?? '')) !== '';
+    }
+
+    /**
+     * Store an example sentence that has no audio file.
+     *
+     * The record carries the text and translation only. Its filename and MIME
+     * type stay empty, which is how the rest of the plugin recognizes that no
+     * recording exists.
+     *
+     * @param int $cardid Global card ID.
+     * @param array $item Parsed media descriptor.
+     * @param int|null $now Testable timestamp.
+     * @return stdClass Media record.
+     */
+    public static function store_text_example(int $cardid, array $item, ?int $now = null): \stdClass {
+        global $DB;
+
+        $DB->get_record('adaptivereview_cards', ['id' => $cardid], 'id', MUST_EXIST);
+        $now = $now ?? time();
+        $record = (object) [
+            'cardid' => $cardid,
+            'role' => 'example',
+            'sortorder' => (int) ($item['sortorder'] ?? 0),
+            'textcontent' => clean_param((string) ($item['textcontent'] ?? ''), PARAM_CLEANHTML),
+            'translation' => clean_param((string) ($item['translation'] ?? ''), PARAM_CLEANHTML),
+            'transliteration' => clean_param((string) ($item['transliteration'] ?? ''), PARAM_TEXT),
+            'filename' => '',
+            'mimetype' => '',
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ];
+        $record->id = $DB->insert_record('adaptivereview_card_media', $record);
+        return $record;
     }
 
     /**
@@ -178,6 +226,7 @@ class card_media_manager {
         );
         $result = [];
         foreach ($records as $record) {
+            $hasfile = (string) $record->filename !== '';
             $result[] = [
                 'id' => (int) $record->id,
                 'role' => (string) $record->role,
@@ -186,10 +235,10 @@ class card_media_manager {
                 'translation' => (string) ($record->translation ?? ''),
                 'transliteration' => (string) ($record->transliteration ?? ''),
                 'mimetype' => (string) $record->mimetype,
-                'mediaurl' => (new \moodle_url('/mod/adaptivereview/media.php', [
+                'mediaurl' => $hasfile ? (new \moodle_url('/mod/adaptivereview/media.php', [
                     'instanceid' => $instanceid,
                     'mediaid' => $record->id,
-                ]))->out(false),
+                ]))->out(false) : '',
             ];
         }
         return $result;
@@ -209,6 +258,15 @@ class card_media_manager {
         $contextid = \context_system::instance()->id;
         $records = $DB->get_records('adaptivereview_card_media', ['cardid' => $sourcecardid], 'id ASC');
         foreach ($records as $record) {
+            if ((string) $record->filename === '') {
+                self::store_text_example($targetcardid, [
+                    'sortorder' => $record->sortorder,
+                    'textcontent' => $record->textcontent,
+                    'translation' => $record->translation,
+                    'transliteration' => $record->transliteration,
+                ], $now);
+                continue;
+            }
             $sourcefile = $fs->get_file(
                 $contextid,
                 'mod_adaptivereview',

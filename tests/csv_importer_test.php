@@ -97,6 +97,41 @@ final class csv_importer_test extends \basic_testcase {
     }
 
     /**
+     * An example sentence is kept when its recording or translation is missing.
+     */
+    public function test_parse_cerego_keeps_example_without_recording(): void {
+        $content = 'item_type,anchor_text,association_text,sentence_1_text,sentence_1_translation,' .
+            'sentence_1_sound,sentence_2_text,sentence_2_translation,sentence_2_sound' . "\n" .
+            'vocabulary,ἐπί,on,Ἤγγικεν ἐφ᾽ ὑμᾶς,The rule of God has come upon you,,' .
+            'ὤφθη ἐπὶ ἡμέρας,he appeared over many days,https://prod.assets.cerego.com/audio/two.mp3' . "\n" .
+            'vocabulary,ἐκεῖ,there,ἐκεῖ ἦν,,,,,' . "\n";
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertEmpty($parsed['errors']);
+        $this->assertCount(2, $parsed['cards']);
+        $media = $parsed['cards'][0]['media'];
+        $this->assertCount(2, $media);
+        $this->assertSame('', $media[0]['url']);
+        $this->assertSame('Ἤγγικεν ἐφ᾽ ὑμᾶς', $media[0]['textcontent']);
+        $this->assertSame('The rule of God has come upon you', $media[0]['translation']);
+        $this->assertSame('https://prod.assets.cerego.com/audio/two.mp3', $media[1]['url']);
+        $this->assertSame('', $parsed['cards'][1]['media'][0]['translation']);
+    }
+
+    /**
+     * A translation or recording with no sentence text is still an error.
+     */
+    public function test_parse_cerego_rejects_example_without_sentence(): void {
+        $content = 'item_type,anchor_text,association_text,sentence_1_text,sentence_1_translation,sentence_1_sound' .
+            "\n" . 'vocabulary,ἐπί,on,,Only a translation,' . "\n";
+
+        $parsed = csv_importer::parse($content);
+
+        $this->assertSame('incompleteceregoexample', $parsed['errors'][0]['code']);
+    }
+
+    /**
      * Unapproved media hosts are rejected before preview data is stored.
      */
     public function test_parse_cerego_rejects_external_media_host(): void {

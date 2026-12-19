@@ -403,7 +403,7 @@ class external extends external_api {
                         'translation' => new external_value(PARAM_RAW, 'Example translation HTML'),
                         'transliteration' => new external_value(PARAM_TEXT, 'Optional transliteration'),
                         'mimetype' => new external_value(PARAM_TEXT, 'Stored media MIME type'),
-                        'mediaurl' => new external_value(PARAM_URL, 'Authenticated Moodle media URL'),
+                        'mediaurl' => new external_value(PARAM_URL, 'Authenticated Moodle media URL, empty when there is no recording'),
                     ])
                 ),
                 'masteryscore' => new external_value(PARAM_FLOAT, 'Current mastery score'),
