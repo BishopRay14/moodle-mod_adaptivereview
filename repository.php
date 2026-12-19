@@ -259,8 +259,8 @@ if (data_submitted() && confirm_sesskey()) {
                 'answer' => $answer,
                 'hint' => clean_param($card['hint'], PARAM_CLEANHTML),
                 'category' => clean_param($card['category'], PARAM_TEXT),
-                'quizmode' => in_array(($card['quizmode'] ?? 'optional'), ['optional', 'disabled'], true)
-                    ? $card['quizmode']
+                'quizmode' => in_array((string) ($card['quizmode'] ?? ''), ['optional', 'disabled'], true)
+                    ? (string) $card['quizmode']
                     : 'optional',
                 'media' => array_map(static function (array $media): array {
                     return [
