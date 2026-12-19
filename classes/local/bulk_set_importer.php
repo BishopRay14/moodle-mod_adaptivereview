@@ -43,10 +43,14 @@ class bulk_set_importer {
      * manifest decides the set names. Without one, every CSV file is a set
      * named after its file name.
      *
+     * Files whose names start with an underscore, and any file listed in
+     * $exclude (such as the unit map), are never read as lesson files.
+     *
      * @param string $directory Folder holding the CSV exports.
+     * @param array $exclude Paths of files in the folder that are not lessons.
      * @return array{lessons: array, errors: array, warnings: array}
      */
-    public static function read_lessons(string $directory): array {
+    public static function read_lessons(string $directory, array $exclude = []): array {
         $directory = rtrim($directory, '/\\');
         $result = ['lessons' => [], 'errors' => [], 'warnings' => []];
         if (!is_dir($directory)) {
@@ -71,10 +75,14 @@ class bulk_set_importer {
                 ];
             }
         } else {
+            $skip = array_filter(array_map('realpath', $exclude));
             $files = glob($directory . '/*.csv') ?: [];
             natsort($files);
             foreach ($files as $path) {
                 $file = basename($path);
+                if (str_starts_with($file, '_') || in_array(realpath($path), $skip, true)) {
+                    continue;
+                }
                 $entries[] = [
                     'name' => preg_replace('/\.csv$/i', '', $file),
                     'file' => $file,
@@ -163,7 +171,7 @@ class bulk_set_importer {
      * @return array Plan with lessons, units, errors and warnings.
      */
     public static function plan(string $directory, ?string $unitmap = null, bool $unitsonly = false): array {
-        $read = self::read_lessons($directory);
+        $read = self::read_lessons($directory, $unitmap === null ? [] : [$unitmap]);
         $plan = [
             'lessons' => $read['lessons'],
             'units' => [],

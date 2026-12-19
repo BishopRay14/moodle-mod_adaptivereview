@@ -214,6 +214,24 @@ final class bulk_set_importer_test extends \advanced_testcase {
     }
 
     /**
+     * A unit map kept in the CSV folder is not read as a lesson file.
+     */
+    public function test_plan_ignores_unit_map_inside_the_folder(): void {
+        $this->resetAfterTest();
+        $dir = make_request_directory();
+        $this->write_cerego($dir . '/Lesson 1.csv', ['a' => 'b']);
+        $this->write_cerego($dir . '/Lesson 2.csv', ['c' => 'd']);
+        file_put_contents($dir . '/units.csv', "unit_name,set_name\nUnit 1,Lesson 1\nUnit 1,Lesson 2\n");
+        file_put_contents($dir . '/_notes.csv', "not,a,lesson\n");
+
+        $plan = bulk_set_importer::plan($dir, $dir . '/units.csv');
+
+        $this->assertSame([], $plan['errors']);
+        $this->assertSame(['Lesson 1', 'Lesson 2'], array_keys($plan['lessons']));
+        $this->assertSame(['Unit 1' => ['Lesson 1', 'Lesson 2']], $plan['units']);
+    }
+
+    /**
      * Without a manifest the file names become the set names.
      */
     public function test_plan_without_manifest_uses_file_names(): void {
