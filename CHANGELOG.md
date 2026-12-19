@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Import Cerego example sentences that have no recording, or no translation. Previously the importer
+  rejected the whole file when any sentence lacked a translation or audio link. A sentence now only
+  needs its text.
+- Show such sentences to learners without an audio player, and keep them when a set is duplicated.
+- A translation or recording with no sentence text is still reported as an error.
+
 ## 1.0.0 - 2026-12-15
 
 - Promoted the tested release candidate to the first stable release.
