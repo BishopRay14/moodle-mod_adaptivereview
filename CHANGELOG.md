@@ -18,6 +18,15 @@
   that already uses one keeps it, and nothing is silently removed.
 - Corrected the wording of those rules to describe what they test (mastery 1.0
   or higher, mastery 5.0 or higher) and removed the Box and Expert language.
+- Add `cli/import_cerego_sets.php` to import a folder of Cerego CSV exports into lesson sets and,
+  optionally, unit sets, with a dry-run report before anything is written.
+- Fix the CSV preview raising an "Undefined array key quizmode" error for Cerego files when Moodle
+  debugging is on. Cerego files carry no quiz mode, so the preview now falls back to Optional.
+- Import Cerego example sentences that have no recording, or no translation. Previously the importer
+  rejected the whole file when any sentence lacked a translation or audio link. A sentence now only
+  needs its text.
+- Show such sentences to learners without an audio player, and keep them when a set is duplicated.
+- A translation or recording with no sentence text is still reported as an error.
 
 ## 1.0.0 - 2026-12-15
 
