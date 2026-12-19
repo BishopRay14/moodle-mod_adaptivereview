@@ -24,8 +24,8 @@ use mod_adaptivereview\local\bulk_set_importer;
  * @package   mod_adaptivereview
  * @copyright 2026 Peter Pleimfeldner
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers    \mod_adaptivereview\local\bulk_set_importer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(local\bulk_set_importer::class)]
 final class bulk_set_importer_test extends \advanced_testcase {
     /**
      * Write a small Cerego export.

@@ -248,7 +248,14 @@ final class repository_test extends \advanced_testcase {
         ]], $adminid, 1100, $fetcher);
 
         $this->assertSame(2, $result->mediaimported);
-        $card = $DB->get_record('adaptivereview_cards', ['question' => 'ἐπί'], '*', MUST_EXIST);
+        $card = $DB->get_record_sql(
+            'SELECT c.*
+               FROM {adaptivereview_cards} c
+               JOIN {adaptivereview_set_cards} sc ON sc.cardid = c.id
+              WHERE sc.setid = ?',
+            [$set->id],
+            MUST_EXIST
+        );
         $records = array_values($DB->get_records('adaptivereview_card_media', ['cardid' => $card->id], 'sortorder'));
         $this->assertCount(2, $records);
         $this->assertSame('', $records[0]->filename);
