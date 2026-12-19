@@ -4,6 +4,8 @@
 
 - Add `cli/import_cerego_sets.php` to import a folder of Cerego CSV exports into lesson sets and,
   optionally, unit sets, with a dry-run report before anything is written.
+- Fix the CSV preview raising an "Undefined array key quizmode" error for Cerego files when Moodle
+  debugging is on. Cerego files carry no quiz mode, so the preview now falls back to Optional.
 - Import Cerego example sentences that have no recording, or no translation. Previously the importer
   rejected the whole file when any sentence lacked a translation or audio link. A sentence now only
   needs its text.
