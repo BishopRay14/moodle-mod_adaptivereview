@@ -77,7 +77,11 @@ selected set in the same `Question, Answer, Hint, Category` format.
   preserves lifelong mastery used by other courses.
 - System-level user erasure removes lifelong mastery and anonymizes authorship
   while preserving shared instructional content.
-- Activity backup creates an isolated set and card copy on restore.
+- Restoring an activity on the same site, including course copy, import, and
+  Duplicate, keeps the activity on its original set and cards so student
+  mastery carries over. Restoring from another site, from an older backup that
+  does not record its set, or after the set was removed or archived creates an
+  isolated set and card copy.
 - A user-data backup includes only mastery for students who participated in the
   backed-up activity, plus their activity sessions and attempts.
 - Archived cards remain archived after restore, and archival never deletes

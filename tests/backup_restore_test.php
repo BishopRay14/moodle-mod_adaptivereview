@@ -28,8 +28,9 @@ use mod_adaptivereview\local\review_manager;
  */
 final class backup_restore_test extends \advanced_testcase {
     /**
-     * Restore creates an isolated set, preserves archives, and excludes
-     * mastery belonging only to another activity that shares the card.
+     * When the source set is no longer available, restore creates an isolated
+     * set, preserves archives, and excludes mastery belonging only to another
+     * activity that shares the card.
      */
     public function test_activity_backup_restores_bounded_repository_data(): void {
         global $CFG, $DB, $USER;
@@ -117,6 +118,10 @@ final class backup_restore_test extends \advanced_testcase {
         $backup->execute_plan();
         $backup->destroy();
 
+        // An archived source set is never shared, so this restore must create
+        // an isolated imported copy.
+        $DB->set_field('adaptivereview_sets', 'archived', 1, ['id' => $source->setid]);
+
         $restore = new \restore_controller(
             $backupid,
             $destinationcourse->id,
@@ -190,5 +195,160 @@ final class backup_restore_test extends \advanced_testcase {
               WHERE s.adaptivereviewid = :activityid",
             ['activityid' => $restored->id]
         ));
+    }
+
+    /**
+     * A same-site restore shares the original set, so lifelong mastery follows
+     * the cards and is neither duplicated nor reset.
+     */
+    public function test_same_site_restore_shares_set_and_keeps_lifelong_mastery(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $sourcecourse = $this->getDataGenerator()->create_course();
+        $destinationcourse = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $sourcecourse->id, 'student');
+
+        $source = $this->getDataGenerator()->create_module('adaptivereview', [
+            'course' => $sourcecourse->id,
+            'name' => 'Shared source',
+        ]);
+        $cardids = array_values($DB->get_fieldset_select(
+            'adaptivereview_set_cards',
+            'cardid',
+            'setid = ?',
+            [$source->setid],
+            'sortorder ASC'
+        ));
+        $card = $DB->get_record('adaptivereview_cards', ['id' => $cardids[0]], '*', MUST_EXIST);
+
+        $session = review_manager::start_session(
+            (int) $source->id,
+            (int) $student->id,
+            review_manager::MODE_NEW,
+            1000000
+        );
+        review_manager::record_attempt($session, $card, review_manager::RESPONSE_KNOW, 1000010);
+        $masterybefore = $DB->get_record(
+            'adaptivereview_mastery',
+            ['userid' => $student->id, 'cardid' => $card->id],
+            '*',
+            MUST_EXIST
+        );
+        $setcount = $DB->count_records('adaptivereview_sets');
+        $cardcount = $DB->count_records('adaptivereview_cards');
+        $mediacount = $DB->count_records('adaptivereview_card_media');
+        $membershipcount = $DB->count_records('adaptivereview_set_cards');
+
+        $this->backup_and_restore($source, (int) $destinationcourse->id, true);
+
+        $restored = $DB->get_record('adaptivereview', ['course' => $destinationcourse->id], '*', MUST_EXIST);
+        $this->assertEquals($source->setid, $restored->setid);
+        $this->assertNotEquals($source->id, $restored->id);
+
+        // No set, card, media, or membership was created.
+        $this->assertEquals($setcount, $DB->count_records('adaptivereview_sets'));
+        $this->assertEquals($cardcount, $DB->count_records('adaptivereview_cards'));
+        $this->assertEquals($mediacount, $DB->count_records('adaptivereview_card_media'));
+        $this->assertEquals($membershipcount, $DB->count_records('adaptivereview_set_cards'));
+
+        // The student's lifelong mastery is the original row, unchanged.
+        $masteryrows = $DB->get_records('adaptivereview_mastery', [
+            'userid' => $student->id,
+            'cardid' => $card->id,
+        ]);
+        $this->assertCount(1, $masteryrows);
+        $masteryafter = reset($masteryrows);
+        $this->assertEquals($masterybefore->id, $masteryafter->id);
+        $this->assertEquals($masterybefore->masteryscore, $masteryafter->masteryscore);
+
+        // Activity history is restored against the original card.
+        $this->assertTrue($DB->record_exists('adaptivereview_sessions', [
+            'adaptivereviewid' => $restored->id,
+            'userid' => $student->id,
+        ]));
+        $this->assertEquals(1, $DB->count_records_sql(
+            "SELECT COUNT(*)
+               FROM {adaptivereview_attempts} a
+               JOIN {adaptivereview_sessions} s ON s.id = a.sessionid
+              WHERE s.adaptivereviewid = :activityid AND a.cardid = :cardid",
+            ['activityid' => $restored->id, 'cardid' => $card->id]
+        ));
+    }
+
+    /**
+     * A same-site restore without user data still shares the set, so a
+     * template copied into a new course keeps pointing at the same cards.
+     */
+    public function test_same_site_restore_without_user_data_shares_set(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $sourcecourse = $this->getDataGenerator()->create_course();
+        $destinationcourse = $this->getDataGenerator()->create_course();
+        $source = $this->getDataGenerator()->create_module('adaptivereview', [
+            'course' => $sourcecourse->id,
+            'name' => 'Template source',
+        ]);
+        $cardcount = $DB->count_records('adaptivereview_cards');
+
+        $this->backup_and_restore($source, (int) $destinationcourse->id, false);
+
+        $restored = $DB->get_record('adaptivereview', ['course' => $destinationcourse->id], '*', MUST_EXIST);
+        $this->assertEquals($source->setid, $restored->setid);
+        $this->assertEquals($cardcount, $DB->count_records('adaptivereview_cards'));
+    }
+
+    /**
+     * Back up one activity and restore it into another course on the same site.
+     *
+     * @param \stdClass $source Source activity instance, including its cmid.
+     * @param int $destinationcourseid Course that receives the restored activity.
+     * @param bool $userinfo Whether to include user data.
+     */
+    private function backup_and_restore(\stdClass $source, int $destinationcourseid, bool $userinfo): void {
+        global $CFG, $USER;
+
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        $CFG->backup_file_logger_level = \backup::LOG_NONE;
+        $settingname = 'adaptivereview_' . $source->cmid . '_userinfo';
+
+        $backup = new \backup_controller(
+            \backup::TYPE_1ACTIVITY,
+            $source->cmid,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id
+        );
+        $backup->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
+        $backup->get_plan()->get_setting('users')->set_value($userinfo);
+        $backup->get_plan()->get_setting($settingname)->set_status(\backup_setting::NOT_LOCKED);
+        $backup->get_plan()->get_setting($settingname)->set_value($userinfo);
+        $backupid = $backup->get_backupid();
+        $backup->execute_plan();
+        $backup->destroy();
+
+        $restore = new \restore_controller(
+            $backupid,
+            $destinationcourseid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_IMPORT,
+            $USER->id,
+            \backup::TARGET_CURRENT_ADDING
+        );
+        $restore->get_plan()->get_setting('users')->set_status(\backup_setting::NOT_LOCKED);
+        $restore->get_plan()->get_setting('users')->set_value($userinfo);
+        $restore->get_plan()->get_setting($settingname)->set_status(\backup_setting::NOT_LOCKED);
+        $restore->get_plan()->get_setting($settingname)->set_value($userinfo);
+        $this->assertTrue($restore->execute_precheck());
+        $restore->execute_plan();
+        $restore->destroy();
     }
 }

@@ -25,9 +25,19 @@
 defined('MOODLE_INTERNAL') || die();
 
 /**
- * Restores an activity into an isolated repository set.
+ * Restores an activity, sharing its original repository set when it is safe.
+ *
+ * A same-site restore whose source set still exists points the new activity at
+ * that set, so students' lifelong card mastery follows the cards into the copy.
+ * Every other restore creates an isolated imported set.
  */
 class restore_adaptivereview_activity_structure_step extends restore_activity_structure_step {
+    /** @var bool Whether this restore shares an existing repository set. */
+    private $sharingset = false;
+
+    /** @var int[] Existing card ids that the backed-up card ids resolve to when sharing. */
+    private $sharedcardids = [];
+
     /**
      * Define restore paths for activity and optional user data.
      *
@@ -72,20 +82,32 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
 
-        // Restores intentionally create an isolated imported set. Text matches
-        // never connect restored activities to unrelated repository content.
-        $now = time();
-        $data->setid = $DB->insert_record('adaptivereview_sets', (object) [
-            'name' => $data->name,
-            'description' => $data->intro ?? '',
-            'descriptionformat' => $data->introformat ?? FORMAT_HTML,
-            'defaultmasterygoal' => $data->masterygoal ?? 4.0,
-            'archived' => 0,
-            'createdby' => 0,
-            'modifiedby' => 0,
-            'timecreated' => $now,
-            'timemodified' => $now,
-        ]);
+        // A same-site restore keeps using the original repository set, so the
+        // copy shares its global cards and students keep their lifelong mastery.
+        // Backups from another site, older backups without a set id, and
+        // removed or archived sets restore an isolated imported set instead.
+        // Text matches never connect restored activities to unrelated content.
+        $sharedsetid = \mod_adaptivereview\local\restore_set_policy::find_shareable_set(
+            $this->task->is_samesite(),
+            isset($data->setid) ? (int) $data->setid : null
+        );
+        if ($sharedsetid) {
+            $this->sharingset = true;
+            $data->setid = $sharedsetid;
+        } else {
+            $now = time();
+            $data->setid = $DB->insert_record('adaptivereview_sets', (object) [
+                'name' => $data->name,
+                'description' => $data->intro ?? '',
+                'descriptionformat' => $data->introformat ?? FORMAT_HTML,
+                'defaultmasterygoal' => $data->masterygoal ?? 4.0,
+                'archived' => 0,
+                'createdby' => 0,
+                'modifiedby' => 0,
+                'timecreated' => $now,
+                'timemodified' => $now,
+            ]);
+        }
 
         // insert the adaptivereview record.
         $newitemid = $DB->insert_record('adaptivereview', $data);
@@ -102,6 +124,15 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
 
         $data = (object)$data;
         $oldid = $data->id;
+
+        if ($this->sharingset) {
+            // The card already exists in the shared set. Keep its identity and
+            // only remember it so restored attempts point at the same card.
+            if ($DB->record_exists('adaptivereview_cards', ['id' => $oldid])) {
+                $this->sharedcardids[(int) $oldid] = (int) $oldid;
+            }
+            return;
+        }
 
         $activityid = $this->get_new_parentid('adaptivereview');
         $setid = $DB->get_field('adaptivereview', 'setid', ['id' => $activityid], MUST_EXIST);
@@ -134,6 +165,11 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
     protected function process_adaptivereview_card_media($data) {
         global $DB;
 
+        if ($this->sharingset) {
+            // Shared cards keep their existing media.
+            return;
+        }
+
         $data = (object) $data;
         $oldid = $data->id;
         $data->cardid = $this->get_new_parentid('adaptivereview_item');
@@ -154,6 +190,13 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
      */
     protected function process_adaptivereview_mastery($data) {
         global $DB;
+
+        if ($this->sharingset) {
+            // Lifelong mastery is global to the student and the shared card. It
+            // already exists on this site, so restoring it would duplicate or
+            // overwrite the student's current progress.
+            return;
+        }
 
         $data = (object)$data;
         $oldid = $data->id;
@@ -209,7 +252,9 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
         $data = (object) $data;
         $oldid = $data->id;
         $data->sessionid = $this->get_new_parentid('adaptivereview_session');
-        $data->cardid = $this->get_mappingid('adaptivereview_cards', $data->cardid);
+        $data->cardid = $this->sharingset
+            ? ($this->sharedcardids[(int) $data->cardid] ?? 0)
+            : $this->get_mappingid('adaptivereview_cards', $data->cardid);
         if (!$data->sessionid || !$data->cardid) {
             return;
         }

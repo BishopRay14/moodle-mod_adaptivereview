@@ -37,7 +37,7 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
 
         // Define each element separated.
         $adaptivereview = new backup_nested_element('adaptivereview', ['id'], [
-            'course', 'name', 'intro', 'introformat', 'masterygoal', 'itemorder',
+            'course', 'name', 'intro', 'introformat', 'setid', 'masterygoal', 'itemorder',
             'completion_min_items', 'completion_min_mastered', 'completion_all_mastered', 'timecreated', 'timemodified',
         ]);
 

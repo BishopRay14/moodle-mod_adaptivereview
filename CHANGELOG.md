@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Copying a course, importing activities, or duplicating an Adaptive Review
+  activity on the same site now keeps the activity pointed at its original
+  repository set, so students' lifelong card mastery follows the cards into the
+  copy instead of starting over on new card identities.
+- Backups now record the source set. Restores from another site, from older
+  backups without a recorded set, or of a removed or archived set still create
+  an isolated imported set, and text is never used to match unrelated cards.
+- When a restore shares an existing set it does not create cards or media and
+  does not restore mastery rows, because mastery is already global on the site.
+
 ## 1.0.0 - 2026-12-15
 
 - Promoted the tested release candidate to the first stable release.
