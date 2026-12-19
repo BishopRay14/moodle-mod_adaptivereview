@@ -11,6 +11,13 @@
   an isolated imported set, and text is never used to match unrelated cards.
 - When a restore shares an existing set it does not create cards or media and
   does not restore mastery rows, because mastery is already global on the site.
+- Stopped offering the three legacy completion rules (minimum cards answered
+  correctly, mastered cards, all cards mastered) on new activities. They came
+  from the retired Leitner box design and test the stored mastery level, so each
+  one needs a mastery that is rarely reachable within a semester. An activity
+  that already uses one keeps it, and nothing is silently removed.
+- Corrected the wording of those rules to describe what they test (mastery 1.0
+  or higher, mastery 5.0 or higher) and removed the Box and Expert language.
 
 ## 1.0.0 - 2026-12-15
 
