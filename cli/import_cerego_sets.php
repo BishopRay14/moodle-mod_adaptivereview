@@ -25,11 +25,14 @@
 define('CLI_SCRIPT', true);
 
 // Moodle 5.1 and later serve plugins from public/, which puts config.php one level further up.
+// The lookup has to run before config.php exists, so the global state sniff cannot apply here.
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 if (is_file(__DIR__ . '/../../../config.php')) {
     require(__DIR__ . '/../../../config.php');
 } else {
     require(__DIR__ . '/../../../../config.php');
 }
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 require_once($CFG->libdir . '/clilib.php');
 
 use mod_adaptivereview\local\bulk_set_importer;
