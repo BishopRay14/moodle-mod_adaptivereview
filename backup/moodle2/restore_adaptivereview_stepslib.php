@@ -22,8 +22,6 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Restores an activity, sharing its original repository set when it is safe.
  *
@@ -109,7 +107,7 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
             ]);
         }
 
-        // insert the adaptivereview record.
+        // Insert the adaptivereview record.
         $newitemid = $DB->insert_record('adaptivereview', $data);
         $this->apply_activity_instance($newitemid);
     }
@@ -201,10 +199,10 @@ class restore_adaptivereview_activity_structure_step extends restore_activity_st
         $data = (object)$data;
         $oldid = $data->id;
 
-        // Ensure user ID mapping is found
+        // Ensure user ID mapping is found.
         $data->userid = $this->get_mappingid('user', $data->userid);
         if (!$data->userid) {
-            return; // Don't restore if the user isn't found
+            return; // Don't restore if the user isn't found.
         }
 
         $data->cardid = $this->get_new_parentid('adaptivereview_item');
