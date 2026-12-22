@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 - 2026-12-22
 
 - Copying a course, importing activities, or duplicating an Adaptive Review
   activity on the same site now keeps the activity pointed at its original
