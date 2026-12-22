@@ -69,10 +69,10 @@ class restore_adaptivereview_activity_task extends restore_activity_task {
      */
     public static function define_decode_rules() {
         $rules = [];
-        // New rules for Adaptive Review backups
+        // New rules for Adaptive Review backups.
         $rules[] = new restore_decode_rule('ADAPTIVEREVIEWINDEX', '/mod/adaptivereview/index.php?id=$1', 'course');
         $rules[] = new restore_decode_rule('ADAPTIVEREVIEWVIEWBYID', '/mod/adaptivereview/view.php?id=$1', 'course_module');
-        // Old rules for compatibility with pre-v1.0.0 Smartcards backups
+        // Old rules for compatibility with pre-v1.0.0 Smartcards backups.
         $rules[] = new restore_decode_rule('SMARTCARDSINDEX', '/mod/adaptivereview/index.php?id=$1', 'course');
         $rules[] = new restore_decode_rule('SMARTCARDSVIEWBYID', '/mod/adaptivereview/view.php?id=$1', 'course_module');
         return $rules;

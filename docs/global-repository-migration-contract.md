@@ -148,8 +148,10 @@ The final policy is implemented in Step 6, but Step 2 must not prevent it:
 - Activity backups must identify the referenced set and cards.
 - Restore must not silently connect to unrelated content merely because text
   matches.
-- A restored activity may reuse an exact recognized repository identity or
-  create an isolated imported set, depending on the later approved policy.
+- A restored activity reuses its original repository set when the backup was
+  made on the same site and that set still exists and is not archived. Otherwise
+  it creates an isolated imported set. Reuse is by recorded set identity, never
+  by text.
 
 ## Rollback and recovery
 

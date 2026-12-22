@@ -77,7 +77,11 @@ selected set in the same `Question, Answer, Hint, Category` format.
   preserves lifelong mastery used by other courses.
 - System-level user erasure removes lifelong mastery and anonymizes authorship
   while preserving shared instructional content.
-- Activity backup creates an isolated set and card copy on restore.
+- Restoring an activity on the same site, including course copy, import, and
+  Duplicate, keeps the activity on its original set and cards so student
+  mastery carries over. Restoring from another site, from an older backup that
+  does not record its set, or after the set was removed or archived creates an
+  isolated set and card copy.
 - A user-data backup includes only mastery for students who participated in the
   backed-up activity, plus their activity sessions and attempts.
 - Archived cards remain archived after restore, and archival never deletes
@@ -92,3 +96,36 @@ selected set in the same `Question, Answer, Hint, Category` format.
 4. As an administrator or repository author, open **Adaptive Review
    Repository** from the activity navigation.
 5. Confirm that **Back to [activity name]** returns to the student dashboard.
+
+## Bulk-importing Cerego sets from the command line
+
+To load a whole course of Cerego exports at once, an administrator can run
+`cli/import_cerego_sets.php` from the Moodle root. It reads a folder of CSV
+files and creates repository sets only. It never creates activities and never
+touches courses or learners.
+
+- Each CSV file becomes one **lesson set**, named from `_manifest.csv`
+  (columns `position,set_id,set_name,items,file`) or, without a manifest, from
+  the file name.
+- Pass `--unit-map=FILE` to also build **unit sets**. The unit map has two
+  columns, `unit_name,set_name`, with one row per lesson in the order the
+  lessons should appear in the unit. Without a unit map no unit sets are made.
+  Add `--units-only` to skip the lesson sets.
+- Cards are created or reused exactly as on the repository upload page, so a
+  card that appears in several sets keeps one identity and its media is
+  downloaded once.
+- `--goal` sets the default mastery goal for new sets (default 3.0).
+- Without `--execute` the script only reads the files and reports what it would
+  create. Run that first and review the counts and any warnings.
+- A set that already exists and has cards is left alone, so the command can be
+  repeated. A set left empty by an interrupted run is filled.
+
+```
+php public/mod/adaptivereview/cli/import_cerego_sets.php \
+    --directory=/path/to/csvs --unit-map=/path/to/units.csv
+php public/mod/adaptivereview/cli/import_cerego_sets.php \
+    --directory=/path/to/csvs --unit-map=/path/to/units.csv --execute
+```
+
+The signed Cerego media links in the CSV files expire, so run the import soon
+after exporting.

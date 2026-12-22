@@ -22,8 +22,6 @@
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Defines the data tree included in an Adaptive Review activity backup.
  */
@@ -37,7 +35,7 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
 
         // Define each element separated.
         $adaptivereview = new backup_nested_element('adaptivereview', ['id'], [
-            'course', 'name', 'intro', 'introformat', 'masterygoal', 'itemorder',
+            'course', 'name', 'intro', 'introformat', 'setid', 'masterygoal', 'itemorder',
             'completion_min_items', 'completion_min_mastered', 'completion_all_mastered', 'timecreated', 'timemodified',
         ]);
 
@@ -120,7 +118,7 @@ class backup_adaptivereview_activity_structure_step extends backup_activity_stru
         $session->annotate_ids('user', 'userid');
 
         // Annotate file areas (intro text files).
-        $adaptivereview->annotate_files('mod_adaptivereview', 'intro', null); // Intro might have embedded images
+        $adaptivereview->annotate_files('mod_adaptivereview', 'intro', null); // Intro might have embedded images.
         $media->annotate_files(
             'mod_adaptivereview',
             \mod_adaptivereview\local\card_media_manager::FILEAREA,

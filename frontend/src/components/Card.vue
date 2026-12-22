@@ -236,6 +236,7 @@
               <div v-if="example.transliteration" class="text-sm text-slate-500 mt-1">{{ example.transliteration }}</div>
               <div class="text-slate-600 mt-2" v-html="example.translation"></div>
               <audio
+                v-if="example.mediaurl"
                 :src="example.mediaurl"
                 controls
                 preload="none"

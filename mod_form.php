@@ -116,6 +116,13 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
      * Called by Moodle core when building the activity settings form.
      * Must return an array of the top-level element names added here.
      *
+     * These three rules come from the retired Leitner box design. They are
+     * evaluated against the stored mastery level (floor of mastery, capped at
+     * 5), so each one needs a high mastery that is rarely reachable in a
+     * semester. They are offered only on an activity that already uses them, so
+     * existing settings keep working and are never silently dropped. New
+     * activities use Moodle's standard completion options instead.
+     *
      * @return array Names of the top-level form elements for these rules.
      */
     public function add_completion_rules() {
@@ -125,85 +132,97 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
         // multiple instances of the same activity appear on one page.
         $suffix = $this->get_suffix();
 
-        // ----------------------------------------------------------------
-        // Rule 1: Minimum number of unique cards practiced
-        // ----------------------------------------------------------------
-        $group1name   = 'completion_min_cards_group' . $suffix;
-        $enabled1name = 'completion_min_cards_enabled' . $suffix;
-        $value1name   = 'completion_min_items' . $suffix;
-
-        $group1 = [];
-        $group1[] = $mform->createElement(
-            'checkbox',
-            $enabled1name,
-            '',
-            get_string('completion_min_cards_desc', 'mod_adaptivereview')
-        );
-        $group1[] = $mform->createElement('text', $value1name, '', ['size' => 3]);
-        $mform->setType($value1name, PARAM_INT);
-
-        $mform->addGroup(
-            $group1,
-            $group1name,
-            get_string('completion_min_items', 'mod_adaptivereview'),
-            [' '],
-            false
-        );
-        $mform->addHelpButton($group1name, 'completion_min_items', 'mod_adaptivereview');
-        $mform->hideIf($value1name, $enabled1name, 'notchecked');
+        $current = $this->current ?? new stdClass();
+        $names = [];
 
         // ----------------------------------------------------------------
-        // Rule 2: Minimum number of cards mastered (reached Box 5)
+        // Rule 1: Minimum number of cards at mastery 1.0 or higher.
         // ----------------------------------------------------------------
-        $group2name   = 'completion_min_mastered_group' . $suffix;
-        $enabled2name = 'completion_min_mastered_enabled' . $suffix;
-        $value2name   = 'completion_min_mastered' . $suffix;
+        if (!empty($current->completion_min_items)) {
+            $group1name   = 'completion_min_cards_group' . $suffix;
+            $enabled1name = 'completion_min_cards_enabled' . $suffix;
+            $value1name   = 'completion_min_items' . $suffix;
 
-        $group2 = [];
-        $group2[] = $mform->createElement(
-            'checkbox',
-            $enabled2name,
-            '',
-            get_string('completion_min_mastered_desc', 'mod_adaptivereview')
-        );
-        $group2[] = $mform->createElement('text', $value2name, '', ['size' => 3]);
-        $mform->setType($value2name, PARAM_INT);
+            $group1 = [];
+            $group1[] = $mform->createElement(
+                'checkbox',
+                $enabled1name,
+                '',
+                get_string('completion_min_cards_desc', 'mod_adaptivereview')
+            );
+            $group1[] = $mform->createElement('text', $value1name, '', ['size' => 3]);
+            $mform->setType($value1name, PARAM_INT);
 
-        $mform->addGroup(
-            $group2,
-            $group2name,
-            get_string('completion_min_mastered', 'mod_adaptivereview'),
-            [' '],
-            false
-        );
-        $mform->addHelpButton($group2name, 'completion_min_mastered', 'mod_adaptivereview');
-        $mform->hideIf($value2name, $enabled2name, 'notchecked');
+            $mform->addGroup(
+                $group1,
+                $group1name,
+                get_string('completion_min_items', 'mod_adaptivereview'),
+                [' '],
+                false
+            );
+            $mform->addHelpButton($group1name, 'completion_min_items', 'mod_adaptivereview');
+            $mform->hideIf($value1name, $enabled1name, 'notchecked');
+            $names[] = $group1name;
+        }
 
         // ----------------------------------------------------------------
-        // Rule 3: ALL cards must be mastered (Box 5)
+        // Rule 2: Minimum number of cards at mastery 5.0 or higher.
+        // ----------------------------------------------------------------
+        if (!empty($current->completion_min_mastered)) {
+            $group2name   = 'completion_min_mastered_group' . $suffix;
+            $enabled2name = 'completion_min_mastered_enabled' . $suffix;
+            $value2name   = 'completion_min_mastered' . $suffix;
+
+            $group2 = [];
+            $group2[] = $mform->createElement(
+                'checkbox',
+                $enabled2name,
+                '',
+                get_string('completion_min_mastered_desc', 'mod_adaptivereview')
+            );
+            $group2[] = $mform->createElement('text', $value2name, '', ['size' => 3]);
+            $mform->setType($value2name, PARAM_INT);
+
+            $mform->addGroup(
+                $group2,
+                $group2name,
+                get_string('completion_min_mastered', 'mod_adaptivereview'),
+                [' '],
+                false
+            );
+            $mform->addHelpButton($group2name, 'completion_min_mastered', 'mod_adaptivereview');
+            $mform->hideIf($value2name, $enabled2name, 'notchecked');
+            $names[] = $group2name;
+        }
+
+        // ----------------------------------------------------------------
+        // Rule 3: ALL cards at mastery 5.0 or higher.
         // Use addGroup (like Rules 1 & 2) so the help icon renders on the left.
         // ----------------------------------------------------------------
-        $allgroupname = 'completion_all_mastered_group' . $suffix;
-        $allname      = 'completion_all_mastered' . $suffix;
+        if (!empty($current->completion_all_mastered)) {
+            $allgroupname = 'completion_all_mastered_group' . $suffix;
+            $allname      = 'completion_all_mastered' . $suffix;
 
-        $group3 = [];
-        $group3[] = $mform->createElement(
-            'checkbox',
-            $allname,
-            '',
-            get_string('completion_all_mastered_desc', 'mod_adaptivereview')
-        );
+            $group3 = [];
+            $group3[] = $mform->createElement(
+                'checkbox',
+                $allname,
+                '',
+                get_string('completion_all_mastered_desc', 'mod_adaptivereview')
+            );
 
-        $mform->addGroup(
-            $group3,
-            $allgroupname,
-            get_string('completion_all_mastered', 'mod_adaptivereview'),
-            [' '],
-            false
-        );
-        $mform->addHelpButton($allgroupname, 'completion_all_mastered', 'mod_adaptivereview');
+            $mform->addGroup(
+                $group3,
+                $allgroupname,
+                get_string('completion_all_mastered', 'mod_adaptivereview'),
+                [' '],
+                false
+            );
+            $mform->addHelpButton($allgroupname, 'completion_all_mastered', 'mod_adaptivereview');
+            $names[] = $allgroupname;
+        }
 
-        return [$group1name, $group2name, $allgroupname];
+        return $names;
     }
 
     /**

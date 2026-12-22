@@ -50,10 +50,14 @@ is a separate, reversible action, and mastery and attempt history are retained.
 
 ## Moodle lifecycle behavior
 
-Activity backup creates an isolated copy of the selected set and its cards on
-restore. When user data is included, the backup contains only participating
-students' mastery plus their activity-specific sessions and attempts. Archived
-cards remain archived after restore.
+When an activity is copied or restored on the same site (course copy, import,
+or Duplicate), the new activity keeps using the original set and its cards, so
+students keep their lifelong mastery. A restore from another site, from an older
+backup without a recorded set, or after the set was removed or archived creates
+an isolated copy of the set and its cards instead. When user data is included,
+the backup contains only participating students' sessions and attempts, plus
+their mastery when an isolated copy is created. Archived cards remain archived
+after restore.
 
 Lifelong student-card mastery is global personal data. Deleting a student's
 history from one activity removes that activity's sessions and attempts but

@@ -200,6 +200,91 @@ final class repository_test extends \advanced_testcase {
     }
 
     /**
+     * Example sentences without a recording are stored, served without a URL, and duplicated.
+     */
+    public function test_example_without_recording_is_kept(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $adminid = (int) get_admin()->id;
+        $set = repository_manager::create_set('Greek vocabulary', '', 3.0, $adminid, 1000);
+        $fetcher = static function (string $url): array {
+            return [
+                'content' => 'audio bytes',
+                'mimetype' => 'audio/mpeg',
+                'filename' => basename(parse_url($url, PHP_URL_PATH)),
+            ];
+        };
+        $result = repository_manager::import_cards($set->id, [[
+            'question' => 'ἐπί',
+            'answer' => 'on',
+            'media' => [
+                [
+                    'role' => 'example',
+                    'sortorder' => 1,
+                    'url' => '',
+                    'textcontent' => 'Ἤγγικεν ἐφ᾽ ὑμᾶς',
+                    'translation' => 'The rule of God has come upon you',
+                    'transliteration' => '',
+                ],
+                [
+                    'role' => 'example',
+                    'sortorder' => 2,
+                    'url' => 'https://prod.assets.cerego.com/audio/two.mp3',
+                    'textcontent' => 'ὤφθη ἐπὶ ἡμέρας',
+                    'translation' => 'he appeared over many days',
+                    'transliteration' => '',
+                ],
+                [
+                    'role' => 'pronunciation',
+                    'sortorder' => 0,
+                    'url' => '',
+                    'textcontent' => '',
+                    'translation' => '',
+                    'transliteration' => '',
+                ],
+            ],
+        ]], $adminid, 1100, $fetcher);
+
+        $this->assertSame(2, $result->mediaimported);
+        $card = $DB->get_record_sql(
+            'SELECT c.*
+               FROM {adaptivereview_cards} c
+               JOIN {adaptivereview_set_cards} sc ON sc.cardid = c.id
+              WHERE sc.setid = ?',
+            [$set->id],
+            MUST_EXIST
+        );
+        $records = array_values($DB->get_records('adaptivereview_card_media', ['cardid' => $card->id], 'sortorder'));
+        $this->assertCount(2, $records);
+        $this->assertSame('', $records[0]->filename);
+        $this->assertSame('', $records[0]->mimetype);
+        $this->assertSame('Ἤγγικεν ἐφ᾽ ὑμᾶς', $records[0]->textcontent);
+        $this->assertSame('two.mp3', $records[1]->filename);
+
+        $served = card_media_manager::get_for_client((int) $card->id, 1);
+        $this->assertSame('', $served[0]['mediaurl']);
+        $this->assertSame('The rule of God has come upon you', $served[0]['translation']);
+        $this->assertStringContainsString('media.php', $served[1]['mediaurl']);
+
+        $copy = repository_manager::duplicate_set($set->id, 'Greek copy', $adminid, 1200);
+        $copycard = $DB->get_record_sql(
+            'SELECT c.*
+               FROM {adaptivereview_cards} c
+               JOIN {adaptivereview_set_cards} sc ON sc.cardid = c.id
+              WHERE sc.setid = ?',
+            [$copy->id]
+        );
+        $this->assertNotEquals($card->id, $copycard->id);
+        $copied = array_values($DB->get_records('adaptivereview_card_media', ['cardid' => $copycard->id], 'sortorder'));
+        $this->assertCount(2, $copied);
+        $this->assertSame('', $copied[0]->filename);
+        $this->assertSame('Ἤγγικεν ἐφ᾽ ὑμᾶς', $copied[0]->textcontent);
+        $this->assertSame('two.mp3', $copied[1]->filename);
+    }
+
+    /**
      * Repository operations preserve sharing, ordering, and archival rules.
      */
     public function test_repository_authoring_operations(): void {
