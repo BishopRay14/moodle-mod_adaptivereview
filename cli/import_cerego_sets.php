@@ -24,17 +24,11 @@
 
 define('CLI_SCRIPT', true);
 
-$configfound = false;
-foreach ([__DIR__ . '/../../../config.php', __DIR__ . '/../../../../config.php'] as $candidate) {
-    if (is_file($candidate)) {
-        require($candidate);
-        $configfound = true;
-        break;
-    }
-}
-if (!$configfound) {
-    fwrite(STDERR, "Could not find Moodle's config.php.\n");
-    exit(2);
+// Moodle 5.1 and later serve plugins from public/, which puts config.php one level further up.
+if (is_file(__DIR__ . '/../../../config.php')) {
+    require(__DIR__ . '/../../../config.php');
+} else {
+    require(__DIR__ . '/../../../../config.php');
 }
 require_once($CFG->libdir . '/clilib.php');
 
