@@ -221,6 +221,7 @@
                     {{/csvpreview}}
                     {{^csvpreview}}
                     <p><a href="{{csvtemplateurl}}" download>{{#str}}csvimportdownloadtemplate, mod_adaptivereview{{/str}}</a></p>
+                    <p><a href="{{bulkimporturl}}">{{#str}}bulkimportlink, mod_adaptivereview{{/str}}</a></p>
                     <form action="{{baseurl}}" method="post" enctype="multipart/form-data">
                         <input type="hidden" name="action" value="previewcsv">
                         <input type="hidden" name="setid" value="{{id}}">

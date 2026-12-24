@@ -531,6 +531,7 @@ $templatedata = [
         'cancelurl' => $returnurl((int) $selectedset->id)->out(false),
     ] : false,
     'csvpreview' => $csvpreview,
+    'bulkimporturl' => (new moodle_url('/mod/adaptivereview/bulkimport.php'))->out(false),
     'csvtemplateurl' => (new moodle_url('/mod/adaptivereview/card-import-template.csv'))->out(false),
     'csvexporturl' => $selectedset ? $returnurl((int) $selectedset->id, [
         'action' => 'exportcsv',

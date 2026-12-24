@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.2 - 2026-12-24
+
+- New Bulk import page, linked from the repository, for users with the manage
+  global repository capability, so no server access is needed.
+- It can build unit sets from lesson sets that already exist, using a unit map
+  CSV with the columns unit_name and set_name. Cards are added in lesson order
+  and stay the same global cards. Units that already have cards are skipped.
+- It can also import a zip of Cerego CSV exports, with an optional
+  `_manifest.csv` and `_unit_map.csv`. A preview is shown first, then the import
+  runs in the background through cron, and progress shows on the page. macOS
+  zip leftovers are ignored.
+- The bulk importer now ignores files whose names start with a dot.
+
 ## 1.0.1 - 2026-12-22
 
 - Copying a course, importing activities, or duplicating an Adaptive Review

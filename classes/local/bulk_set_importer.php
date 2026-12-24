@@ -43,7 +43,7 @@ class bulk_set_importer {
      * manifest decides the set names. Without one, every CSV file is a set
      * named after its file name.
      *
-     * Files whose names start with an underscore, and any file listed in
+     * Files whose names start with an underscore or a dot, and any file listed in
      * $exclude (such as the unit map), are never read as lesson files.
      *
      * @param string $directory Folder holding the CSV exports.
@@ -80,7 +80,7 @@ class bulk_set_importer {
             natsort($files);
             foreach ($files as $path) {
                 $file = basename($path);
-                if (str_starts_with($file, '_') || in_array(realpath($path), $skip, true)) {
+                if (str_starts_with($file, '_') || str_starts_with($file, '.') || in_array(realpath($path), $skip, true)) {
                     continue;
                 }
                 $entries[] = [
@@ -255,6 +255,176 @@ class bulk_set_importer {
                 $groups[] = $plan['lessons'][$setname]['cards'];
             }
             self::fill_set($unit, $groups, $goal, $userid, $totals, $mediafetcher, $say);
+        }
+        return $totals;
+    }
+
+    /**
+     * Find the unit map among extracted files.
+     *
+     * @param string $directory Folder holding the extracted CSV files.
+     * @return string|null Path, or null when there is none.
+     */
+    public static function find_unit_map(string $directory): ?string {
+        $path = $directory . '/_unit_map.csv';
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * Copy the CSV files out of an uploaded zip into one flat folder.
+     *
+     * A zip made on a Mac usually holds one top-level folder and a __MACOSX
+     * folder of dot files. Folders are flattened, those extras are ignored,
+     * and two files with the same name are an error.
+     *
+     * @param \stored_file $zip The uploaded zip.
+     * @return array{directory: string, errors: array}
+     */
+    public static function prepare_directory(\stored_file $zip): array {
+        $result = ['directory' => '', 'errors' => []];
+        $extracted = make_request_directory();
+        $target = make_request_directory();
+        $files = $zip->extract_to_pathname(get_file_packer('application/zip'), $extracted);
+        if (!$files) {
+            $result['errors'][] = 'The zip file could not be opened.';
+            return $result;
+        }
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($extracted, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $path => $info) {
+            $relative = substr($path, strlen($extracted) + 1);
+            $name = $info->getFilename();
+            if (
+                !$info->isFile() || str_contains(str_replace('\\', '/', $relative), '__MACOSX/')
+                || str_starts_with($name, '.') || !preg_match('/\.csv$/i', $name)
+            ) {
+                continue;
+            }
+            if (file_exists($target . '/' . $name)) {
+                $result['errors'][] = 'The zip holds two files named ' . $name . '.';
+                continue;
+            }
+            copy($path, $target . '/' . $name);
+        }
+        $result['directory'] = $target;
+        return $result;
+    }
+
+    /**
+     * Check a unit map against the lesson sets that already exist.
+     *
+     * Nothing is changed. Every lesson named in the map must be an active
+     * set with cards.
+     *
+     * @param string $unitmap Path to the unit map CSV.
+     * @return array{units: array, errors: array, warnings: array}
+     */
+    public static function plan_units_from_sets(string $unitmap): array {
+        global $DB;
+
+        $read = self::read_unit_map($unitmap);
+        $plan = ['units' => [], 'errors' => $read['errors'], 'warnings' => []];
+        $used = [];
+        foreach ($read['units'] as $unit => $setnames) {
+            $lessons = [];
+            foreach ($setnames as $setname) {
+                $records = $DB->get_records_select(
+                    'adaptivereview_sets',
+                    'name = :name AND archived = 0',
+                    ['name' => $setname],
+                    'id ASC',
+                    '*',
+                    0,
+                    1
+                );
+                if (!$records) {
+                    $plan['errors'][] = 'Unit "' . $unit . '" lists "' . $setname . '", which is not an active set.';
+                    continue;
+                }
+                $set = reset($records);
+                $count = $DB->count_records('adaptivereview_set_cards', ['setid' => $set->id]);
+                if ($count === 0) {
+                    $plan['errors'][] = 'The set "' . $setname . '" has no cards.';
+                    continue;
+                }
+                if (isset($used[$setname]) && $used[$setname] !== $unit) {
+                    $plan['warnings'][] = '"' . $setname . '" is in both "' . $used[$setname] . '" and "' . $unit . '".';
+                }
+                $used[$setname] = $unit;
+                $lessons[] = ['name' => $setname, 'setid' => (int) $set->id, 'cards' => $count];
+            }
+            $existing = $DB->get_records('adaptivereview_sets', ['name' => $unit], 'id ASC', '*', 0, 1);
+            $plan['units'][$unit] = [
+                'lessons' => $lessons,
+                'exists' => (bool) $existing,
+            ];
+        }
+        return $plan;
+    }
+
+    /**
+     * Create unit sets from lesson sets that already exist.
+     *
+     * A unit set that already exists with cards, or is archived, is left
+     * alone, so a run can be repeated.
+     *
+     * @param array $plan Result of plan_units_from_sets() with no errors.
+     * @param float $goal Default mastery goal for new unit sets.
+     * @param int $userid Author ID.
+     * @param callable|null $progress Optional callback receiving one line of text.
+     * @return \stdClass Totals.
+     */
+    public static function execute_units_from_sets(
+        array $plan,
+        float $goal,
+        int $userid,
+        ?callable $progress = null
+    ): \stdClass {
+        global $DB;
+
+        if ($plan['errors']) {
+            throw new \invalid_parameter_exception('The plan has errors and cannot be run.');
+        }
+        $say = $progress ?? static function (string $line): void {
+        };
+        $totals = (object) ['setscreated' => 0, 'setsskipped' => 0, 'cardsadded' => 0];
+        foreach ($plan['units'] as $unit => $details) {
+            $existing = $DB->get_records('adaptivereview_sets', ['name' => $unit], 'id ASC', '*', 0, 1);
+            $set = $existing ? reset($existing) : null;
+            if ($set) {
+                if ((int) $set->archived === 1) {
+                    $totals->setsskipped++;
+                    $say('Skipped "' . $unit . '": a set with this name is archived.');
+                    continue;
+                }
+                if ($DB->record_exists('adaptivereview_set_cards', ['setid' => $set->id])) {
+                    $totals->setsskipped++;
+                    $say('Skipped "' . $unit . '": it already has cards.');
+                    continue;
+                }
+            } else {
+                $set = repository_manager::create_set($unit, '', $goal, $userid);
+                $totals->setscreated++;
+            }
+            $before = $DB->count_records('adaptivereview_set_cards', ['setid' => $set->id]);
+            foreach ($details['lessons'] as $lesson) {
+                $cardids = $DB->get_fieldset_sql(
+                    'SELECT sc.cardid
+                       FROM {adaptivereview_set_cards} sc
+                       JOIN {adaptivereview_cards} c ON c.id = sc.cardid
+                      WHERE sc.setid = :setid AND c.archived = 0
+                   ORDER BY sc.sortorder, sc.id',
+                    ['setid' => $lesson['setid']]
+                );
+                foreach ($cardids as $cardid) {
+                    repository_manager::add_card_to_set((int) $set->id, (int) $cardid);
+                }
+            }
+            $added = $DB->count_records('adaptivereview_set_cards', ['setid' => $set->id]) - $before;
+            $totals->cardsadded += $added;
+            grade_manager::update_set_grades((int) $set->id);
+            $say('Built "' . $unit . '" from ' . count($details['lessons']) . ' lessons: ' . $added . ' cards.');
         }
         return $totals;
     }
