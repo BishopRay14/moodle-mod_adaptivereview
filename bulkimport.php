@@ -85,13 +85,18 @@ function mod_adaptivereview_bulk_print_messages(array $plan, renderer_base $outp
  * @param string $label Button label.
  */
 function mod_adaptivereview_bulk_print_confirm(array $hidden, string $label): void {
-    echo html_writer::start_tag('form', ['method' => 'post', 'action' => (new moodle_url('/mod/adaptivereview/bulkimport.php'))->out(false)]);
+    $action = (new moodle_url('/mod/adaptivereview/bulkimport.php'))->out(false);
+    echo html_writer::start_tag('form', ['method' => 'post', 'action' => $action]);
     $hidden['sesskey'] = sesskey();
     foreach ($hidden as $name => $value) {
         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $name, 'value' => $value]);
     }
     echo html_writer::tag('button', $label, ['type' => 'submit', 'class' => 'btn btn-primary mr-2']);
-    echo html_writer::link(new moodle_url('/mod/adaptivereview/bulkimport.php'), get_string('cancel'), ['class' => 'btn btn-secondary']);
+    echo html_writer::link(
+        new moodle_url('/mod/adaptivereview/bulkimport.php'),
+        get_string('cancel'),
+        ['class' => 'btn btn-secondary']
+    );
     echo html_writer::end_tag('form');
 }
 
@@ -102,7 +107,15 @@ $preview = null;
 // Store an uploaded unit map and show what it would build.
 if ($data = $unitform->get_data()) {
     $itemid = time() * 1000 + random_int(0, 999);
-    $unitform->save_stored_file('unitmap', $context->id, 'mod_adaptivereview', bulk_import_task::FILEAREA, $itemid, '/', 'unitmap.csv');
+    $unitform->save_stored_file(
+        'unitmap',
+        $context->id,
+        'mod_adaptivereview',
+        bulk_import_task::FILEAREA,
+        $itemid,
+        '/',
+        'unitmap.csv'
+    );
     $goal = (float) $data->goal;
     $file = mod_adaptivereview_bulk_stored_file($itemid);
     $tmp = make_request_directory() . '/unitmap.csv';
@@ -113,12 +126,21 @@ if ($data = $unitform->get_data()) {
 // Store an uploaded zip and show what it would import.
 if ($data = $zipform->get_data()) {
     $itemid = time() * 1000 + random_int(0, 999);
-    $zipform->save_stored_file('zipfile', $context->id, 'mod_adaptivereview', bulk_import_task::FILEAREA, $itemid, '/', 'import.zip');
+    $zipform->save_stored_file(
+        'zipfile',
+        $context->id,
+        'mod_adaptivereview',
+        bulk_import_task::FILEAREA,
+        $itemid,
+        '/',
+        'import.zip'
+    );
     $unitsonly = !empty($data->unitsonly);
     $prepared = bulk_set_importer::prepare_directory(mod_adaptivereview_bulk_stored_file($itemid));
     $plan = ['lessons' => [], 'units' => [], 'errors' => $prepared['errors'], 'warnings' => []];
     if (!$prepared['errors']) {
-        $plan = bulk_set_importer::plan($prepared['directory'], bulk_set_importer::find_unit_map($prepared['directory']), $unitsonly);
+        $unitmapfile = bulk_set_importer::find_unit_map($prepared['directory']);
+        $plan = bulk_set_importer::plan($prepared['directory'], $unitmapfile, $unitsonly);
     }
     $preview = ['type' => 'zip', 'plan' => $plan, 'itemid' => $itemid, 'goal' => (float) $data->goal, 'unitsonly' => $unitsonly];
 }
@@ -132,9 +154,10 @@ if ($action === 'confirmunits' && confirm_sesskey()) {
         $plan = bulk_set_importer::plan_units_from_sets($tmp);
         if (!$plan['errors']) {
             $lines = [];
-            $totals = bulk_set_importer::execute_units_from_sets($plan, $goal, (int) $USER->id, function (string $line) use (&$lines) {
+            $collect = function (string $line) use (&$lines) {
                 $lines[] = $line;
-            });
+            };
+            $totals = bulk_set_importer::execute_units_from_sets($plan, $goal, (int) $USER->id, $collect);
             $done = get_string('bulkunitsdone', 'mod_adaptivereview', $totals) . html_writer::alist(array_map('s', $lines));
         }
         $file->delete();
@@ -146,7 +169,10 @@ if ($action === 'confirmzip' && confirm_sesskey() && mod_adaptivereview_bulk_sto
 }
 
 echo $OUTPUT->header();
-echo html_writer::link(new moodle_url('/mod/adaptivereview/repository.php'), get_string('bulkbacktorepository', 'mod_adaptivereview'));
+echo html_writer::link(
+    new moodle_url('/mod/adaptivereview/repository.php'),
+    get_string('bulkbacktorepository', 'mod_adaptivereview')
+);
 
 if ($done) {
     echo $OUTPUT->notification($done, \core\output\notification::NOTIFY_SUCCESS);
@@ -160,7 +186,8 @@ if ($preview) {
         $rows = [];
         foreach ($plan['units'] as $unit => $details) {
             $cards = array_sum(array_column($details['lessons'], 'cards'));
-            $rows[] = [s($unit), count($details['lessons']), $cards, $details['exists'] ? get_string('bulkexists', 'mod_adaptivereview') : get_string('bulknew', 'mod_adaptivereview')];
+            $state = get_string($details['exists'] ? 'bulkexists' : 'bulknew', 'mod_adaptivereview');
+            $rows[] = [s($unit), count($details['lessons']), $cards, $state];
         }
     } else {
         $rows = [];
@@ -172,7 +199,12 @@ if ($preview) {
         }
     }
     $table = new html_table();
-    $table->head = [get_string('bulkcolname', 'mod_adaptivereview'), get_string('bulkcollessons', 'mod_adaptivereview'), get_string('bulkcolcards', 'mod_adaptivereview'), ''];
+    $table->head = [
+        get_string('bulkcolname', 'mod_adaptivereview'),
+        get_string('bulkcollessons', 'mod_adaptivereview'),
+        get_string('bulkcolcards', 'mod_adaptivereview'),
+        '',
+    ];
     $table->data = $rows;
     echo html_writer::table($table);
     if (!$plan['errors']) {
@@ -211,7 +243,8 @@ if ($preview) {
         $when = userdate($status['time'] ?? 0);
         echo html_writer::tag('h5', s($when . ' - ' . $status['state']));
         if (!empty($status['log'])) {
-            echo html_writer::tag('pre', s(implode("\n", array_slice($status['log'], -15))), ['style' => 'max-height:12em;overflow:auto']);
+            $logtext = s(implode("\n", array_slice($status['log'], -15)));
+            echo html_writer::tag('pre', $logtext, ['style' => 'max-height:12em;overflow:auto']);
         }
     }
 }
