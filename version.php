@@ -30,4 +30,4 @@ $plugin->version   = 2026122401; // The current module version (Date: YYYYMMDDXX
 $plugin->requires  = 2025041400; // Requires Moodle 5.0.
 $plugin->component = 'mod_adaptivereview'; // Full name of the plugin (used for diagnostics).
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release  = '1.0.2';
+$plugin->release   = '1.0.2';
