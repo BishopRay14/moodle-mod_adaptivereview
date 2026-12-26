@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.3 - 2026-12-26
+
+- Progress Toward Goal, the gradebook percentage and the learner dashboard bar
+  now measure the whole set: the set's average mastery as a percentage of the
+  activity goal, capped at 100. Before, each card was capped at the goal first,
+  so one unlearned card kept the percentage below 100 even when the set average
+  was above the goal. A one-card set scores as before. Grades are recalculated
+  the next time they are pushed to the gradebook.
+- The grade item now has a grade to pass of 100, so "Passing grade" completion
+  means the set reached its goal. The activity form carries the pass grade so
+  Moodle accepts "Passing grade" completion, and the completion class now lists
+  the standard grade conditions so the activity page loads with it enabled.
+
 ## 1.0.2 - 2026-12-24
 
 - New Bulk import page, linked from the repository, for users with the manage

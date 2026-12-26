@@ -46,6 +46,8 @@ class grade_manager {
             'gradetype' => GRADE_TYPE_VALUE,
             'grademin' => 0,
             'grademax' => self::GRADE_MAX,
+            // A passing grade means the set reached the activity's mastery goal.
+            'gradepass' => self::GRADE_MAX,
         ];
         if (property_exists($activity, 'cmidnumber')) {
             $params['idnumber'] = $activity->cmidnumber;

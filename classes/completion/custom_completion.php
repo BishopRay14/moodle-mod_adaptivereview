@@ -200,6 +200,8 @@ class custom_completion extends activity_custom_completion {
     public function get_sort_order(): array {
         return [
             'completionview',
+            'completionusegrade',
+            'completionpassgrade',
             'completion_min_items',
             'completion_min_mastered',
             'completion_all_mastered',

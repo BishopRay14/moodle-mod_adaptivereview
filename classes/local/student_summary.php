@@ -30,9 +30,9 @@ class student_summary {
      * Calculate queue counts and progress for an activity and learner.
      *
      * Set mastery is the average lifelong mastery of every active card in the
-     * selected set. Progress toward goal averages each card's capped progress,
-     * so mastery above the goal on one card cannot compensate for an unlearned
-     * card elsewhere in the set.
+     * selected set. Progress toward goal is that set mastery as a percentage of
+     * the activity's goal, capped at 100, so the goal is met when the whole set
+     * averages the goal. Strong cards can make up for weak ones.
      *
      * @param int $adaptivereviewid Activity instance ID.
      * @param int $userid User ID.
@@ -82,11 +82,9 @@ class student_summary {
         ];
 
         $masterytotal = 0.0;
-        $progressunits = 0.0;
         foreach ($cards as $card) {
             $score = min(review_manager::MAX_MASTERY, max(0.0, (float) $card->masteryscore));
             $masterytotal += $score;
-            $progressunits += min(1.0, $score / $goal);
 
             if ($score >= $goal) {
                 $summary->cardsatgoal++;
@@ -101,8 +99,9 @@ class student_summary {
         }
 
         if ($summary->totalcards > 0) {
-            $summary->setmastery = round($masterytotal / $summary->totalcards, 3);
-            $summary->progresspercent = round(($progressunits / $summary->totalcards) * 100, 1);
+            $average = $masterytotal / $summary->totalcards;
+            $summary->setmastery = round($average, 3);
+            $summary->progresspercent = round(min(100.0, ($average / $goal) * 100), 1);
         }
         $summary->newavailable = $summary->duecount === 0;
 

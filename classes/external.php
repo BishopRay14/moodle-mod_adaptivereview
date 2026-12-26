@@ -143,7 +143,7 @@ class external extends external_api {
             'totalcards' => new external_value(PARAM_INT, 'Active cards in the selected set'),
             'setmastery' => new external_value(PARAM_FLOAT, 'Average lifelong mastery across the set'),
             'masterygoal' => new external_value(PARAM_FLOAT, 'Activity-specific mastery goal'),
-            'progresspercent' => new external_value(PARAM_FLOAT, 'Average capped progress toward the goal'),
+            'progresspercent' => new external_value(PARAM_FLOAT, 'Set mastery as a percentage of the goal, capped at 100'),
             'cardsatgoal' => new external_value(PARAM_INT, 'Cards at or above the activity goal'),
             'newavailable' => new external_value(PARAM_BOOL, 'Whether new-card review may begin'),
         ]);

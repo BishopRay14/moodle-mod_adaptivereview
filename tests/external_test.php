@@ -362,7 +362,7 @@ final class external_test extends \core_external\tests\externallib_testcase {
         $this->assertEquals(4, $summary['totalcards']);
         $this->assertEquals(2.0, $summary['setmastery']);
         $this->assertEquals(4.0, $summary['masterygoal']);
-        $this->assertEquals(40.6, $summary['progresspercent']);
+        $this->assertEquals(50.0, $summary['progresspercent']);
         $this->assertEquals(1, $summary['cardsatgoal']);
         $this->assertFalse($summary['newavailable']);
 
@@ -373,7 +373,7 @@ final class external_test extends \core_external\tests\externallib_testcase {
         );
         $this->assertEquals(2.0, $secondsummary['setmastery']);
         $this->assertEquals(2.0, $secondsummary['masterygoal']);
-        $this->assertEquals(56.3, $secondsummary['progresspercent']);
+        $this->assertEquals(100.0, $secondsummary['progresspercent']);
         $this->assertEquals(2, $secondsummary['cardsatgoal']);
 
         // The dashboard shows the real New count even while the queue is locked.

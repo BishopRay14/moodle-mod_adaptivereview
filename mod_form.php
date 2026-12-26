@@ -80,6 +80,11 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
         $mform->addRule('masterygoal', null, 'required', null, 'client');
         $mform->addHelpButton('masterygoal', 'masterygoal', 'mod_adaptivereview');
 
+        // The grade to pass is always 100% (the set reached its mastery goal). Moodle's "Passing grade"
+        // completion option validates against this submitted value.
+        $mform->addElement('hidden', 'gradepass', 100);
+        $mform->setType('gradepass', PARAM_FLOAT);
+
         // Completion rules are added by add_completion_rules() below.
         $this->standard_coursemodule_elements();
         $this->add_action_buttons();
@@ -256,6 +261,8 @@ class mod_adaptivereview_mod_form extends moodleform_mod {
      * @param array $defaultvalues Reference to the array of default values.
      */
     public function data_preprocessing(&$defaultvalues) {
+        // Always show the fixed pass grade, even when the stored grade item predates it.
+        $defaultvalues['gradepass'] = 100;
         parent::data_preprocessing($defaultvalues);
         $suffix = $this->get_suffix();
 
